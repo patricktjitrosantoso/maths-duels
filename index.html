@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Math Magician Duel</title>
+<link href="https://fonts.googleapis.com/css2?family=Caveat+Brush&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0f2a2e;--panel:#173a3f;--chalk:#f1efe4;--dim:#9fb8b4;--atk:#ff7849;--shd:#7cc4ff;--hp:#ff5c6c;--spell:#c4b0ff;--ok:#6ee7b7}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:radial-gradient(circle at 50% 0,#1b4a50,var(--bg) 70%);color:var(--chalk);font-family:Nunito,system-ui,sans-serif}
+h1,h2,.nm,.fx{font-family:'Caveat Brush','Comic Sans MS',cursive;font-weight:400}
+.screen{max-width:760px;margin:0 auto;padding:16px}
+.hidden{display:none!important}
+h1{font-size:clamp(2.4rem,9vw,4rem);margin:.2em 0 0;line-height:1}
+.sub{color:var(--dim);margin:.3em 0 1.2em}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:2px solid var(--chalk);background:transparent;border-radius:10px;padding:10px 14px;font-weight:800}
+button:hover{background:rgba(241,239,228,.12)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--spell);outline-offset:2px}
+input,select{background:var(--panel);border:2px solid #2d5a5f;border-radius:10px;padding:10px 12px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:10px 0}
+.row>*{flex:1 1 140px}
+.box{background:var(--panel);border-radius:14px;padding:14px;margin:12px 0}
+details{margin-top:14px;color:var(--dim)}summary{cursor:pointer;color:var(--chalk);font-weight:800}
+details li{margin:4px 0}
+#menuMsg{color:var(--spell);min-height:1.4em;font-weight:700}
+.duelists{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.card{background:var(--panel);border-radius:14px;padding:10px 12px}
+.card.me{border-bottom:4px solid var(--ok)}
+.av{font-size:2rem}.nm{font-size:1.6rem;margin-left:6px}
+.bar{height:16px;background:#0b1f22;border-radius:8px;position:relative;margin-top:6px;overflow:hidden}
+.bar i{position:absolute;inset:0 auto 0 0;transition:width .35s}
+.hp i{background:var(--hp)}.sh i{background:var(--shd)}
+.bar em{position:absolute;right:8px;top:-2px;font-size:.75rem;font-style:normal;font-weight:800;color:#06181a;mix-blend-mode:normal;text-shadow:0 0 3px #fff8}
+#arena{position:relative;min-height:190px;margin:12px 0;border:2px dashed #2d5a5f;border-radius:14px;padding:10px;overflow:hidden}
+#feed{list-style:none;margin:0;padding:0;font-size:.92rem}
+#feed li{padding:5px 0;border-bottom:1px solid #2d5a5f}
+#feed li:first-child{font-weight:800}
+.chip{display:inline-block;background:#0b1f22;color:var(--dim);border-radius:6px;padding:0 6px;margin:2px 3px 0 0;font-size:.75rem}
+.a{color:var(--atk)}.d{color:var(--shd)}.sp{color:var(--spell)}
+.fx{position:absolute;bottom:8px;font-size:2rem;white-space:nowrap;pointer-events:none;animation:rise 1.8s ease-out forwards}
+.fx.l{left:10px}.fx.r{right:10px}
+@keyframes rise{to{transform:translateY(-150px);opacity:0}}
+@media (prefers-reduced-motion:reduce){.fx{animation:none;opacity:.9}.bar i{transition:none}}
+#eq{width:100%;font-size:1.5rem;text-align:center;letter-spacing:.05em}
+#msg{min-height:1.5em;color:var(--hp);font-weight:700;margin:6px 0}
+#pad{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0}
+#pad button{padding:12px 0;font-size:1.2rem}
+#pad .w{grid-column:span 2}
+.casts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#atk{background:var(--atk);color:#1d0a02;border-color:var(--atk)}
+#def{background:var(--shd);color:#04202f;border-color:var(--shd)}
+#atk:hover,#def:hover{filter:brightness(1.1)}
+#end{position:fixed;inset:0;background:#000c;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center}
+#end h2{font-size:3.5rem;margin:0}
+label{display:block;font-size:.8rem;color:var(--dim);font-weight:700}
+label select,label input{width:100%;margin-top:3px;color:var(--chalk)}
+input[type=color]{height:42px;padding:3px}
+.lookrow{display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+.pv svg{width:110px;height:165px;display:block}
+.opts{flex:1 1 280px;display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;align-items:end}
+.opts .wide{grid-column:1/-1}
+.lobrow{display:flex;justify-content:space-around;gap:10px;margin:10px 0}
+.lob{text-align:center;flex:1;min-height:150px}.lob b{display:block;font-family:'Caveat Brush',cursive;font-weight:400;font-size:1.4rem}
+.lob svg{width:80px;height:120px}.lob.f svg{transform:scaleX(-1)}
+#lobMsg{color:var(--spell);min-height:1.4em;font-weight:700;margin-bottom:8px}
+button:disabled{opacity:.4;cursor:default}
+.card{display:flex;gap:8px;align-items:center}.in{flex:1;min-width:0}#c1{flex-direction:row-reverse}
+.av svg{width:56px;height:84px;display:block}#c1 .av{transform:scaleX(-1)}
+.zap{animation:zap .45s}.hit{animation:hit .35s}
+@keyframes zap{50%{transform:translateY(-10px) rotate(-8deg)}}
+@keyframes hit{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+@media (prefers-reduced-motion:reduce){.zap,.hit{animation:none}}
+.keys{border-collapse:collapse;margin:8px 0;font-size:.9rem}
+.keys th,.keys td{border:1px solid #2d5a5f;padding:3px 10px;text-align:left}
+.keys th{color:var(--chalk)}
+code{background:#0b1f22;color:var(--chalk);border-radius:5px;padding:0 5px;font-weight:700}
+.screen{text-align:center}
+.row,.lookrow{justify-content:center}
+.opts{text-align:center}.opts select{text-align-last:center}.opts input{text-align:center}
+.card{justify-content:center}.in{text-align:center}
+#feed li{text-align:center}
+#eq{display:block;max-width:420px;margin:0 auto}
+#pad,.casts{max-width:420px;margin-left:auto;margin-right:auto}
+details ul{display:inline-block;text-align:left;max-width:100%;padding-left:20px}
+.keys{margin:8px auto}
+.lobrow,.pv{justify-content:center}
+.pv svg{margin:0 auto}
+.stt,.pk{display:flex;flex-wrap:wrap;gap:3px;justify-content:center;margin-top:4px}
+.stt span{background:#0b1f22;border-radius:6px;padding:0 6px;font-size:.78rem;font-weight:800}
+.pk .chip{font-size:.66rem;margin:0}
+.perks{list-style:none;margin:6px auto 0;padding:0;text-align:left;font-size:.78rem;max-width:230px;color:var(--dim)}
+.perks b{color:var(--chalk)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px}
+.orb{position:absolute;bottom:50px;width:16px;height:16px;border-radius:50%;background:currentColor;box-shadow:0 0 14px 5px currentColor;pointer-events:none}
+.lr{animation:flyR .7s ease-in forwards}.rl{animation:flyL .7s ease-in forwards}
+@keyframes flyR{from{left:10%}to{left:85%}}@keyframes flyL{from{left:85%}to{left:10%}}
+@media (prefers-reduced-motion:reduce){.orb{display:none}}
+.up::before{content:'▲ ';color:var(--ok)}.down::before{content:'▼ ';color:var(--hp)}
+.perks .up,.perks .down{margin:2px 0}
+.pk .up{color:var(--ok)}.pk .down{color:#ff8a96}
+#cdn{font-family:'Caveat Brush','Comic Sans MS',cursive;font-size:4.5rem;line-height:1}
+.cdp{color:var(--dim);font-weight:700}
+</style>
+</head>
+<body>
+
+<div id="menu" class="screen">
+  <h1>Math Magician Duel</h1>
+  <p class="sub">Write an equation and its answer to cast a spell. Both wizards cast at the same time.</p>
+  <div class="box" id="look">
+    <div class="lookrow">
+      <div id="prev" class="pv"></div>
+      <div class="opts">
+        <label class="wide">Wizard name<input id="name" maxlength="14" value="Wizard"></label>
+        <label>Hat<select id="o-hat"></select></label>
+        <label>Cape<select id="o-cape"></select></label>
+        <label>Wand<select id="o-wand"></select></label>
+        <label>Shoes<select id="o-shoes"></select></label>
+        <label>Belt<select id="o-belt"></select></label>
+        <label>Body colour<input type="color" id="o-c"></label>
+        <label>Outfit colour<input type="color" id="o-o"></label>
+        <button id="rand" type="button">🎲 Surprise me</button>
+      </div>
+    </div>
+  </div>
+  <div class="box" id="modes">
+    <div class="row">
+      <select id="diff" aria-label="Computer difficulty"><option value="0">Apprentice</option><option value="1" selected>Mage</option><option value="2">Archmage</option></select>
+      <button id="vsAI">Duel the computer</button>
+    </div>
+    <div class="row">
+      <button id="host">Host a room</button>
+      <input id="code" maxlength="4" placeholder="Room code" aria-label="Room code" style="text-transform:uppercase">
+      <button id="join">Join room</button>
+    </div>
+  </div>
+  <div id="menuMsg" role="status"></div>
+  <div class="box hidden" id="lobby">
+    <h2 style="margin:0;font-size:2rem">Lobby <span id="roomc"></span></h2>
+    <p class="sub">Change your look any time before the duel starts. Your rival sees it live. When the host presses Start, a 10 second countdown lets you both study each other's stats.</p>
+    <div class="lobrow"><div id="lob0" class="lob"></div><div id="lob1" class="lob f"></div></div>
+    <div id="lobMsg"></div>
+    <button id="start" class="hidden" disabled>Start duel</button>
+  </div>
+  <details open><summary>How spells work</summary>
+    <ul>
+      <li>How to type each spell:
+        <table class="keys">
+          <tr><th>Spell</th><th>Keyboard</th><th>Keypad</th><th>Example</th></tr>
+          <tr><td>Add</td><td><code>+</code></td><td><code>+</code></td><td><code>12+9=21</code></td></tr>
+          <tr><td>Subtract</td><td><code>-</code></td><td><code>−</code></td><td><code>40-7=33</code></td></tr>
+          <tr><td>Multiply</td><td><code>*</code></td><td><code>×</code></td><td><code>6*7=42</code></td></tr>
+          <tr><td>Divide</td><td><code>/</code></td><td><code>÷</code></td><td><code>72/8=9</code></td></tr>
+          <tr><td>Square</td><td><code>^2</code></td><td><code>²</code></td><td><code>9^2=81</code></td></tr>
+          <tr><td>Cube</td><td><code>^3</code></td><td><code>³</code></td><td><code>4^3=64</code></td></tr>
+          <tr><td>Brackets</td><td><code>( )</code></td><td><code>( )</code></td><td><code>(8+9)*7=119</code></td></tr>
+          <tr><td>Decimal</td><td><code>.</code></td><td><code>.</code></td><td><code>7.5*4=30</code></td></tr>
+        </table>
+        Put <code>=</code> then your answer at the end. For divide, round the answer to 2 decimals if it doesn't come out even.
+      </li>
+      <li>Type <b>equation=answer</b>, like <b>6*7=42</b> or <b>(8+9)*7=119</b>. A wrong answer fizzles.</li>
+      <li><b>Attack</b>: + and − hit for 10, × ÷ and powers hit for 20. <b>Shield</b>: + − absorbs 10, × ÷ powers absorbs 40 (about 1 add attack, or 2 multiply attacks).</li>
+      <li>Digits: 6 7 8 9 boost power, 3 4 are neutral, 0 1 2 5 weaken it.</li>
+      <li>Bonuses: decimals (+0.25 each), squares (+0.5) and cubes (+1), extra terms (+0.1 each), brackets (+0.25 each), mixing operators (+0.3), big numbers (+0.1 per digit past 4), and combos: switching spell type within 5 seconds (+0.1 per step).</li>
+      <li>Fatigue: repeating a spell type in the last 30 seconds is ×0.8 each time, and repeating the same equation is ×0.4 more.</li>
+      <li>Shields soak damage before health and stack up to 100. Spells need 1.2 seconds to recharge.</li>
+      <li>Attacks are capped at 40 (shields 60) before gear and 60 (shields 90) after, or 78 against a belt weakness. The lowest health is 90, so no spell wins a duel in one hit.</li>
+      <li>Every duel starts with a 10 second countdown so you can study each other's health and gear. Spells unlock when it ends, and outfits can only be changed in the lobby before the host presses Start.</li>
+      <li>Every wizard wears a hat, cape, wand, shoes and belt. Buffs ▲ and debuffs ▼ are listed together next to each wizard:
+        <ul><li><b>Hats</b> buff one operation and most weaken another. The bigger the buff, the bigger the penalty. The duck and traffic cone have no penalty but a smaller buff.</li>
+        <li><b>Capes</b> trade attack, shield and health (90 to 120 HP).</li>
+        <li><b>Wands</b> make some digits extra strong (better than 6 to 9) and a few digits weak.</li>
+        <li><b>Belts</b> set your spell colour, make you take +30% from one thing (an operation or burn damage) and 20% less from another.</li>
+        <li><b>Shoes</b> give an element on one spell type, but those spells hit 10 to 25% softer.</li></ul></li>
+      <li>Elements only land when a hit gets past the shield, and burn and poison damage drains shields first:
+        <ul><li>🔥 <b>Fire</b> (Rocket boots, multiply attacks): burns for 5 seconds at 20% of the spell per second. It does not stack while burning.</li>
+        <li>☠ <b>Poison</b> (Clown shoes, subtract attacks): weaker, but every hit adds a stack and refreshes the 6 second timer.</li>
+        <li>❄ <b>Ice</b> (Flippers, divide attacks): the second hit freezes them for 2.5 seconds so they can't cast.</li>
+        <li>🌪 <b>Air</b> (Curly wizard boots, add attacks): each hit adds 0.5 seconds to their recharge for 6 seconds, up to 4 times.</li>
+        <li>🪨 <b>Earth</b> (Sturdy boots, square or cube shields): each cast adds a rock, up to 3. A rock stops a whole attack before your shield takes any damage.</li></ul></li>
+      <li>Keyboard: <b>Enter</b> casts an attack and <b>Tab</b> casts a shield. Use ² ³ keys or type ^2 and ^3.</li>
+    </ul>
+  </details>
+</div>
+
+<div id="game" class="screen hidden">
+  <div class="duelists">
+    <div class="card me" id="c0"><div class="av"></div><div class="in"><b class="nm"></b><div class="bar hp" title="Health"><i></i><em></em></div><div class="bar sh" title="Shield"><i></i><em></em></div><div class="stt"></div><div class="pk"></div></div></div>
+    <div class="card" id="c1"><div class="av"></div><div class="in"><b class="nm"></b><div class="bar hp" title="Health"><i></i><em></em></div><div class="bar sh" title="Shield"><i></i><em></em></div><div class="stt"></div><div class="pk"></div></div></div>
+  </div>
+  <div id="cd" class="box hidden"><div id="cdn"></div><p class="sub">Study each other's gear. Spells unlock when the countdown ends.</p><div class="lobrow"><div id="cd0" class="lob"></div><div id="cd1" class="lob f"></div></div></div>
+  <div id="arena"><ul id="feed" aria-live="polite"></ul></div>
+  <div id="msg" role="alert"></div>
+  <input id="eq" autocomplete="off" inputmode="none" placeholder="6*7=42" aria-label="Equation and answer">
+  <div id="pad"></div>
+  <div class="casts"><button id="atk">⚔ Cast attack</button><button id="def">🛡 Cast shield</button></div>
+</div>
+
+<div id="end" class="hidden"><h2 id="endT"></h2><button id="again">Back to menu</button></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+// ====== PASTE YOUR SUPABASE PROJECT DETAILS HERE (Project Settings > API). Uses Realtime broadcast only, no tables. ======
+const SUPABASE_URL = '';
+const SUPABASE_ANON_KEY = '';
+// ==========================================================================================================
+
+const $ = s => document.querySelector(s);
+const pick = a => a[Math.random() * a.length | 0];
+const NAMES = {
+  a:{add:['Summation Spark','Plus-Ultra Zap','Addle-Bolt'],sub:['Subtractor\'s Snip','Minus Mayhem','Take-Away Tempest'],
+     mul:['Multiplicast Meteor','Times-Table Thunder','Timesplosion'],div:['Quotient Quake','Divisio Slash','Remainder Ruckus'],
+     pow:['Exponential Explosion','Squarius Maximus','Cubic Calamity']},
+  d:{add:['Sum Shield','Additive Aegis','Plus-Plus Ward'],sub:['Subtractive Shell','Minus-Mist Mantle','Borrowed Barrier'],
+     mul:['Multiplicative Mirror','Product Protector','Times-Table Tower'],div:['Quotient Quilt','Fraction Fortress','Divide-and-Defend'],
+     pow:['Exponent Aegis','Squared-Away Sanctum','Cubic Citadel']}
+};
+let S, role, me = 0, sb, ch, aiLevel = 1, joinTimer;
+
+// ---------- stick-figure looks ----------
+const HATS=[['No hat',()=>''],
+['Wizard cone',c=>`<path d="M36 18L64 18L50 -10Z" fill="${c}"/><rect x="31" y="16" width="38" height="4" rx="2" fill="${c}"/>`],
+['Top hat',c=>`<rect x="39" y="-4" width="22" height="20" fill="#222"/><rect x="33" y="15" width="34" height="4" rx="1" fill="#222"/><rect x="39" y="8" width="22" height="4" fill="${c}"/>`],
+['Party hat',c=>`<path d="M40 18L60 18L50 -8Z" fill="${c}"/><circle cx="50" cy="-9" r="3.5" fill="#fff"/><circle cx="47" cy="8" r="2" fill="#fff"/><circle cx="54" cy="12" r="2" fill="#fff"/>`],
+['Chef hat',()=>`<g fill="#fff" stroke="#556"><rect x="40" y="8" width="20" height="10"/><circle cx="42" cy="6" r="7"/><circle cx="50" cy="1" r="8"/><circle cx="58" cy="6" r="7"/></g>`],
+['Propeller beanie',c=>`<path d="M38 18Q50 3 62 18Z" fill="${c}"/><rect x="49" y="2" width="2" height="6" fill="#999"/><ellipse cx="50" cy="2" rx="12" ry="2" fill="#ddd"/>`],
+['Cheese wedge',()=>`<path d="M35 18L65 18L62 1Z" fill="#ffd54a" stroke="#c99a00"/><circle cx="52" cy="12" r="2.2" fill="#c99a00"/><circle cx="58" cy="7" r="1.6" fill="#c99a00"/>`],
+['Traffic cone',()=>`<path d="M41 18L59 18L52 -6L48 -6Z" fill="#ff7a1a"/><rect x="44" y="6" width="12" height="3" fill="#fff"/><rect x="37" y="16" width="26" height="3" rx="1" fill="#ff7a1a"/>`],
+['Crown',()=>`<path d="M38 18L38 3L44 10L50 0L56 10L62 3L62 18Z" fill="#ffd54a" stroke="#b8860b"/>`],
+['Bucket',()=>`<path d="M37 1L63 1L59 18L41 18Z" fill="#9aa7ad"/><ellipse cx="50" cy="1" rx="13" ry="2.5" fill="#7d8a90"/>`],
+['Rubber duck',()=>`<ellipse cx="50" cy="12" rx="11" ry="7" fill="#ffe03d"/><circle cx="58" cy="4" r="5" fill="#ffe03d"/><path d="M62 4L68 6L62 8Z" fill="#ff8a00"/><circle cx="59" cy="3" r="1" fill="#222"/>`]];
+const CAPES=[['No cape',()=>''],
+['Long and flowing',c=>`<path d="M49 45Q16 70 20 118L54 104Z" fill="${c}"/>`],
+['Short and snappy',c=>`<path d="M49 45Q28 56 28 82L52 74Z" fill="${c}"/>`],
+['Tattered',c=>`<path d="M49 45L24 60L30 72L20 86L30 98L26 112L42 102L52 112Z" fill="${c}"/>`],
+['Bedsheet ghost',()=>`<path d="M49 44Q12 58 18 118L52 108Z" fill="#f4f1e8" stroke="#bbb"/><circle cx="32" cy="66" r="3"/><circle cx="40" cy="64" r="3"/>`],
+['Starry night',c=>`<path d="M49 45Q14 70 20 118L54 104Z" fill="${c}"/><text x="30" y="78" font-size="12" fill="#ffe27a">★</text><text x="26" y="100" font-size="9" fill="#ffe27a">★</text>`]];
+const WANDS=[['No wand',()=>''],
+['Classic stick',()=>`<path d="M72 60L89 33" stroke="#8b5a2b" stroke-width="3" stroke-linecap="round"/><circle cx="89" cy="33" r="3" fill="#ffe27a"/>`],
+['Star wand',()=>`<path d="M72 60L86 38" stroke="#c9a35a" stroke-width="3" stroke-linecap="round"/><text x="86" y="38" font-size="20" text-anchor="middle" fill="#ffd54a">★</text>`],
+['Carrot',()=>`<path d="M70 62L92 40L86 34Z" fill="#ff8a1a"/><path d="M89 37L87 27M89 37L96 31" stroke="#4caf50" stroke-width="2.5" stroke-linecap="round"/>`],
+['Lightning bolt',()=>`<path d="M74 62L80 46L74 46L86 28L82 42L90 42Z" fill="#ffe03d" stroke="#c99a00"/>`],
+['Giant pencil',()=>`<path d="M72 60L90 32" stroke="#ffd54a" stroke-width="5"/><path d="M90 32L93 27L87 30Z" fill="#333"/><path d="M72 60L74 56" stroke="#ff8fa3" stroke-width="5"/>`],
+['Wooden spoon',()=>`<path d="M72 60L86 38" stroke="#8b5a2b" stroke-width="3" stroke-linecap="round"/><ellipse cx="89" cy="32" rx="6" ry="9" transform="rotate(30 89 32)" fill="#a8743a"/>`],
+['Rubber fish',c=>`<ellipse cx="84" cy="42" rx="12" ry="5" transform="rotate(-55 84 42)" fill="${c}"/><circle cx="87" cy="33" r="1.3"/>`]];
+const SHOES=[['Bare feet',()=>''],
+['Sturdy boots',()=>`<rect x="31" y="111" width="14" height="9" rx="2" fill="#5b3a29"/><rect x="55" y="111" width="14" height="9" rx="2" fill="#5b3a29"/>`],
+['Clown shoes',c=>`<ellipse cx="41" cy="119" rx="13" ry="5" fill="${c}"/><ellipse cx="65" cy="119" rx="13" ry="5" fill="${c}"/>`],
+['Flippers',()=>`<path d="M38 114L22 124L50 124Z" fill="#3fbf7f"/><path d="M62 114L46 124L74 124Z" fill="#3fbf7f"/>`],
+['Curly wizard boots',c=>`<rect x="31" y="112" width="14" height="8" fill="${c}"/><rect x="55" y="112" width="14" height="8" fill="${c}"/><path d="M44 118Q54 118 52 110M68 118Q78 118 76 110" stroke="${c}" stroke-width="3" fill="none" stroke-linecap="round"/>`],
+['Rocket boots',()=>`<rect x="31" y="110" width="14" height="9" rx="2" fill="#c0392b"/><rect x="55" y="110" width="14" height="9" rx="2" fill="#c0392b"/><path d="M33 120L38 132L43 120ZM57 120L62 132L67 120Z" fill="#ff9d2e"/>`]];
+const BELTS=[['No belt',()=>''],
+['Plain belt',()=>`<rect x="41" y="69" width="18" height="5" fill="#4a2f1c"/><rect x="46" y="68" width="8" height="7" fill="#ffd54a"/>`],
+['Giant gold buckle',()=>`<rect x="41" y="70" width="18" height="4" fill="#4a2f1c"/><rect x="42" y="63" width="16" height="16" rx="2" fill="#ffd54a" stroke="#b8860b"/><rect x="46" y="67" width="8" height="8" fill="none" stroke="#b8860b"/>`],
+['Rope',()=>`<path d="M41 72L59 72" stroke="#c9a35a" stroke-width="4" stroke-dasharray="3 2"/><path d="M59 72Q66 76 63 86M59 72Q70 72 70 80" stroke="#c9a35a" stroke-width="2" fill="none"/>`],
+['Pool noodle',()=>`<ellipse cx="50" cy="72" rx="15" ry="5" fill="none" stroke="#ff4fa0" stroke-width="6"/>`],
+['Champion belt',()=>`<rect x="39" y="69" width="22" height="7" rx="1" fill="#222"/><circle cx="50" cy="72.5" r="6.5" fill="#ffd54a" stroke="#b8860b"/>`],
+['Spiky belt',()=>`<rect x="41" y="70" width="18" height="4" fill="#222"/><path d="M43 70L45 65L47 70M49 70L51 65L53 70M55 70L57 65L59 70" fill="#ccc"/>`]];
+const PARTS = {hat:HATS, cape:CAPES, wand:WANDS, shoes:SHOES, belt:BELTS};
+const DEF = {c:'#6ee7b7', o:'#c4b0ff', hat:1, cape:1, wand:1, shoes:1, belt:1};
+const clean = l => { l = l || {}; const o = {};
+  ['c','o'].forEach(k => o[k] = /^#[0-9a-f]{6}$/i.test(l[k]) ? l[k] : DEF[k]);
+  Object.keys(PARTS).forEach(k => o[k] = Math.max(1, Math.min(PARTS[k].length - 1, +(l[k] ?? DEF[k]) || DEF[k])));
+  return o; };
+const randLook = () => { const o = {c:'#'+(Math.random()*0xffffff|0).toString(16).padStart(6,'0'), o:'#'+(Math.random()*0xffffff|0).toString(16).padStart(6,'0')};
+  Object.keys(PARTS).forEach(k => o[k] = 1 + (Math.random() * (PARTS[k].length - 1) | 0)); return o; };
+function fig(l){
+  const c = l.c, o = l.o;
+  return '<svg viewBox="0 -15 100 150" aria-hidden="true">' + CAPES[l.cape][1](o)
+    + '<path d="M50 39V80M50 80L38 115M50 80L62 115M50 50L30 68M50 50L72 60" stroke="'+c+'" stroke-width="4" stroke-linecap="round" fill="none"/>'
+    + SHOES[l.shoes][1](o) + BELTS[l.belt][1](o)
+    + '<circle cx="50" cy="28" r="11" fill="#173a3f" stroke="'+c+'" stroke-width="4"/><circle cx="46" cy="26" r="1.7" fill="'+c+'"/><circle cx="54" cy="26" r="1.7" fill="'+c+'"/>'
+    + '<path d="M45 32Q50 36 55 32" stroke="'+c+'" stroke-width="2" fill="none" stroke-linecap="round"/>'
+    + HATS[l.hat][1](o) + WANDS[l.wand][1](o) + '</svg>';
+}
+let LOOK; try{ LOOK = clean(JSON.parse(localStorage.getItem('mmdLook'))); }catch(e){ LOOK = clean(); }
+const nm = () => $('#name').value.trim() || 'Wizard';
+let roomCode = '';
+function setForm(){
+  Object.keys(PARTS).forEach(k => $('#o-'+k).value = LOOK[k]);
+  $('#o-c').value = LOOK.c; $('#o-o').value = LOOK.o;
+}
+function lookChanged(){
+  $('#prev').innerHTML = fig(LOOK) + '<ul class="perks">' + perkHtml(LOOK) + '</ul>';
+  try{ localStorage.setItem('mmdLook', JSON.stringify(LOOK)); }catch(e){}
+  if(ch && S && (role === 'host' || role === 'guest')){
+    S.looks[me] = {...LOOK}; S.names[me] = nm();
+    send({t:'look', seat:me, name:nm(), look:{...LOOK}}); drawLobby();
+  }
+}
+Object.keys(PARTS).forEach(k => {
+  $('#o-'+k).innerHTML = PARTS[k].map((h,i) => i ? '<option value="'+i+'">'+h[0]+'</option>' : '').join('');
+  $('#o-'+k).onchange = e => { LOOK[k] = +e.target.value; lookChanged(); };
+});
+$('#o-c').oninput = e => { LOOK.c = e.target.value; lookChanged(); };
+$('#o-o').oninput = e => { LOOK.o = e.target.value; lookChanged(); };
+$('#rand').onclick = () => { LOOK = randLook(); setForm(); lookChanged(); };
+$('#name').addEventListener('input', lookChanged);
+function drawLobby(){
+  [0,1].forEach(i => {
+    $('#lob'+i).innerHTML = (i === 1 && !S.joined) ? '<i>Waiting for a challenger…</i>'
+      : fig(S.looks[i]) + '<b>' + esc(S.names[i]) + (i === me ? ' (you)' : '') + '</b><ul class="perks">' + perkHtml(S.looks[i]) + '</ul>';
+  });
+  $('#lobMsg').textContent = role === 'host' ? (S.joined ? 'Ready when you are.' : '') : 'Waiting for the host to start…';
+  $('#start').disabled = !S.joined;
+}
+function toLobby(){
+  $('#modes').classList.add('hidden'); $('#menuMsg').textContent = '';
+  $('#lobby').classList.remove('hidden'); $('#start').classList.toggle('hidden', role !== 'host');
+  $('#roomc').textContent = 'room ' + roomCode; drawLobby();
+}
+
+// ---------- spell engine ----------
+function analyze(raw){
+  const s = raw.replace(/×/g,'*').replace(/÷/g,'/').replace(/[−–]/g,'-').replace(/²/g,'^2').replace(/³/g,'^3').replace(/\s+/g,'');
+  const p = s.split('=');
+  if(p.length !== 2 || !p[0] || !p[1]) return {err:'Write it as equation=answer, like 6*7=42'};
+  const e = p[0];
+  if(!/^[0-9.+\-*\/^()]+$/.test(e) || !/^-?(\d+\.?\d*|\.\d+)$/.test(p[1])) return {err:'Use numbers and + − × ÷ ( ) ^2 ^3 only'};
+  if(/\*\*/.test(e) || /\^(?![23](?![\d.]))/.test(e)) return {err:'Powers must be ^2 (square) or ^3 (cube)'};
+  let v;
+  try{ v = Function('"use strict";return ('+e.replace(/\^/g,'**')+')')(); }catch(x){ return {err:"That equation doesn't parse"}; }
+  if(typeof v !== 'number' || !isFinite(v)) return {err:'The result is not a number'};
+  if(Math.abs(v - parseFloat(p[1])) > 0.0101) return {err:'Fizzle! '+e+' is not '+p[1]};
+  const base = e.replace(/\^[23]/g,'');
+  const nums = base.match(/\d+\.?\d*|\.\d+/g) || [];
+  const A = {e, nums, sq:(e.match(/\^2/g)||[]).length, cu:(e.match(/\^3/g)||[]).length,
+    div:base.includes('/'), mul:base.includes('*'), minus:/[\d)]-/.test(base), plus:base.includes('+'),
+    paren:(e.match(/\(/g)||[]).length};
+  A.pw = A.sq + A.cu > 0;
+  if(!(A.div || A.mul || A.pw || A.minus || A.plus)) return {err:'Add an operator to make a spell'};
+  return A;
+}
+
+const OPN = {add:'addition', sub:'subtraction', mul:'multiplication', div:'division', pow:'square/cube'};
+// gear effects, in the same order as the HATS, CAPES, WANDS, SHOES and BELTS lists
+const HAT_FX = [null,['pow',1.4,'add',.8],['mul',1.3,'sub',.9],['add',1.35,'div',.85],['div',1.25,'add',.95],['sub',1.3,'pow',.9],['add',1.25,'mul',.95],['sub',1.2,null,1],['mul',1.45,'sub',.75],['div',1.3,'add',.9],['add',1.2,null,1]]; // buff op, buff, penalty op, penalty (all net +20%)
+const CAPE_FX = [[1,1,0],[.75,1.25,20],[1.3,1,-10],[1.5,.8,-10],[.8,1.4,0],[1.1,1.1,0]]; // attack, shield, health change (all net +20)
+const WAND_FX = [['',''],['134','8'],['4789',''],['456','3'],['1369','7'],['025','38'],['128','6'],['579','']]; // strong digits, weak digits (all net about +1.5)
+const SHOE_FX = [null,['earth','pow','d',.75],['poison','sub','a',.85],['ice','div','a',.8],['air','add','a',.9],['fire','mul','a',.8]]; // element, spell type, attack/defend, power of those spells
+const BELT_FX = [null,['#7dff7d','Green','add','sub'],['#ffd54a','Gold','mul','add'],['#e0b97a','Tan','fire','mul'],['#ff4fa0','Pink','sub','div'],['#ff3b3b','Red','div','pow'],['#b06bff','Purple','pow','fire']]; // colour, name, weak to (+30%), resists (-20%)
+const EL = {fire:['🔥 Fire'], poison:['☠ Poison'], ice:['❄ Ice'], air:['🌪 Air'], earth:['🪨 Earth']};
+const ns = () => ({burn:0, bd:0, pn:0, pu:0, pd:0, cn:0, cu:0, stun:0, sn:0, su:0, rock:0});
+const G = l => { const h = HAT_FX[l.hat], c = CAPE_FX[l.cape], s = SHOE_FX[l.shoes], b = BELT_FX[l.belt];
+  return {hat:{op:h[0], m:h[1], dop:h[2], dm:h[3]}, atk:c[0], def:c[1], hp:c[2], dig:WAND_FX[l.wand], el:{n:s[0], op:s[1], k:s[2], pen:s[3]}, col:b[0], bw:b[2], br:b[3]}; };
+const initHp = () => { S.max = [0,1].map(i => 100 + G(S.looks[i]).hp); S.hp = S.max.slice(); };
+const stPub = i => { const t = S.st[i], n = Date.now();
+  return {b:t.burn > n ? Math.ceil((t.burn - n)/1000) : 0, p:t.pu > n ? t.pn : 0, i:t.cu > n ? t.cn : 0,
+    f:t.stun > n ? Math.ceil((t.stun - n)/1000) : 0, a:t.su > n ? t.sn : 0, r:t.rock}; };
+function perks(l){
+  const h = HAT_FX[l.hat], c = CAPE_FX[l.cape], w = WAND_FX[l.wand], sh = SHOE_FX[l.shoes], b = BELT_FX[l.belt];
+  const pc = x => (x > 1 ? '+' : '−') + Math.round(Math.abs(x - 1) * 100) + '%', up = [], down = [];
+  const what = x => x === 'fire' ? 'burn damage' : 'from ' + OPN[x] + ' attacks';
+  const dg = x => x.split('').join(' ');
+  up.push(pc(h[1]) + ' ' + OPN[h[0]] + ' spells'); if(h[2]) down.push(pc(h[3]) + ' ' + OPN[h[2]] + ' spells');
+  if(c[0] !== 1) (c[0] > 1 ? up : down).push(pc(c[0]) + ' attack');
+  if(c[1] !== 1) (c[1] > 1 ? up : down).push(pc(c[1]) + ' shield');
+  if(c[2]) (c[2] > 0 ? up : down).push((c[2] > 0 ? '+' : '−') + Math.abs(c[2]) + ' HP');
+  if(w[0]) up.push('strong digits ' + dg(w[0])); if(w[1]) down.push('weak digits ' + dg(w[1]));
+  const sk = OPN[sh[1]] + (sh[2] === 'd' ? ' shields' : ' attacks');
+  up.push(EL[sh[0]][0] + ' on ' + sk); down.push(pc(sh[3]) + ' ' + sk);
+  up.push('takes 20% less ' + what(b[3])); down.push('takes +30% ' + what(b[2]));
+  const r = up.map(t => ['up', t]).concat(down.map(t => ['down', t]));
+  r.push(['neu', '<span class="dot" style="background:'+b[0]+'"></span>' + b[1] + ' spell glow']);
+  return r;
+}
+const perkHtml = l => perks(l).map(([k,t]) => '<li class="'+k+'">'+t+'</li>').join('');
+function status(n, t, p, now){
+  if(n === 'fire'){ if(t.burn > now) return '🔥 Already burning'; t.burn = now + 5000; t.bd = Math.max(2, Math.round(p * .2)); return '🔥 Set ablaze'; }
+  if(n === 'poison'){ if(t.pu < now) t.pn = 0; t.pn = Math.min(8, t.pn + 1); t.pu = now + 6000; t.pd = Math.max(1, Math.round(p * .08)); return '☠ Poison ×' + t.pn; }
+  if(n === 'ice'){ if(t.cu < now) t.cn = 0; t.cn++; t.cu = now + 8000; if(t.cn >= 2){ t.cn = 0; t.stun = now + 2500; return '❄ FROZEN for 2.5s'; } return '❄ Chilled: one more hit freezes'; }
+  if(n === 'air'){ if(t.su < now) t.sn = 0; t.sn = Math.min(4, t.sn + 1); t.su = now + 6000; return '🌪 Slowed ×' + t.sn; }
+  return '';
+}
+
+function cast(seat, raw, kind){
+  if(S.over) return {ok:false,msg:''};
+  if(S.cd > 0) return {ok:false, msg:'The duel starts in ' + S.cd + '…'};
+  const now = Date.now(), mine = S.st[seat], g = G(S.looks[seat]);
+  if(mine.stun > now) return {ok:false, msg:'Frozen! You can cast again in ' + Math.ceil((mine.stun - now)/1000) + 's'};
+  const slow = mine.su > now ? mine.sn : 0;
+  if(now - (S.last[seat] || 0) < 1200 + 500 * slow) return {ok:false, msg: slow ? 'Slowed by air magic…' : 'Your spell is still charging…'};
+  const A = analyze(raw);
+  if(A.err) return {ok:false,msg:A.err};
+  const op = A.div?'div':A.mul?'mul':A.pw?'pow':A.minus?'sub':'add';
+  const heavy = A.div || A.mul || A.pw;
+  const base = kind==='a' ? (heavy?20:10) : (heavy?40:10);
+  const h = S.hist[seat] = S.hist[seat].filter(x => now - x.t < 30000).slice(-6);
+  const last = h[h.length-1];
+  S.combo[seat] = (last && now - last.t < 5000 && last.op !== op) ? S.combo[seat] + 1 : 0;
+  const digs = A.nums.join('').replace(/\./g,'').split('');
+  const wt = d => { const b = '6789'.includes(d) ? 1.4 : '0125'.includes(d) ? .7 : 1; return g.dig[0].includes(d) ? Math.max(b, 1.7) : g.dig[1].includes(d) ? Math.min(b, .5) : b; };
+  const dig = digs.reduce((t,d) => t + wt(d), 0) / digs.length;
+  const dec = Math.min(1, .25 * A.nums.filter(n => n.includes('.')).length);
+  const pw = .5 * A.sq + 1 * A.cu;
+  const terms = Math.min(.6, .1 * Math.max(0, A.nums.length - 2));
+  const par = Math.min(.5, .25 * A.paren);
+  const mix = [A.div,A.mul,A.pw,A.minus,A.plus].filter(Boolean).length > 1 ? .3 : 0;
+  const big = Math.min(.6, .1 * Math.max(0, digs.length - 4));
+  const combo = Math.min(.5, .1 * S.combo[seat]);
+  const same = h.filter(x => x.op === op).length;
+  const fat = Math.pow(.8, same) * (h.some(x => x.e === A.e) ? .4 : 1);
+  const add = dec + pw + terms + par + mix + big + combo;
+  let power = Math.max(1, Math.min(kind === 'a' ? 40 : 60, Math.round(base * (1 + add) * dig * fat)));
+  const hatM = g.hat.op === op ? g.hat.m : g.hat.dop === op ? g.hat.dm : 1, capeM = kind === 'a' ? g.atk : g.def;
+  const shoeM = g.el.op === op && g.el.k === kind ? g.el.pen : 1;
+  power = Math.max(1, Math.min(kind === 'a' ? 60 : 90, Math.round(power * hatM * capeM * shoeM)));
+  const parts = ['Digits ×'+dig.toFixed(2)];
+  [['Decimals',dec],['Powers',pw],['Terms',terms],['Brackets',par],['Mixed ops',mix],['Big numbers',big],['Combo',combo]].forEach(([n,x]) => { if(x) parts.push(n+' +'+x.toFixed(2)); });
+  if(digs.some(d => g.dig[0].includes(d))) parts.push('Wand digits');
+  if(hatM !== 1) parts.push('Hat ×' + hatM);
+  if(capeM !== 1) parts.push('Cape ×' + capeM);
+  if(shoeM !== 1) parts.push('Shoes ×' + shoeM);
+  if(fat < 1) parts.push('Fatigue ×'+fat.toFixed(2));
+  h.push({op, e:A.e, t:now}); S.last[seat] = now;
+  const o = 1 - seat, tgt = S.st[o]; let blocked = 0, fx = '';
+  if(kind === 'a'){ const v = G(S.looks[o]); if(v.bw === op){ power = Math.round(power * 1.3); parts.push('Weak spot ×1.3'); } else if(v.br === op){ power = Math.max(1, Math.round(power * .8)); parts.push('Resisted ×0.8'); } }
+  if(kind === 'a'){
+    if(tgt.rock > 0){ tgt.rock--; blocked = power; fx = '🪨 Stopped by a rock'; }
+    else {
+      blocked = Math.min(S.sh[o], power); S.sh[o] -= blocked; S.hp[o] -= power - blocked;
+      if(power - blocked > 0 && g.el && g.el.k === 'a' && g.el.op === op) fx = status(g.el.n, tgt, power, now);
+    }
+  } else {
+    S.sh[seat] = Math.min(100, S.sh[seat] + power);
+    if(g.el && g.el.k === 'd' && g.el.op === op){ mine.rock = Math.min(3, mine.rock + 1); fx = '🪨 Rocks ready: ' + mine.rock; }
+  }
+  if(S.hp[o] <= 0){ S.over = true; S.win = seat; }
+  return {ok:true, evt:{seat, kind, name:pick(NAMES[kind][op]), power, blocked, parts, eq:A.e, fx, col:g.col}};
+}
+let tickTimer;
+function tick(){
+  if(!S || S.over) return;
+  const now = Date.now();
+  [0,1].forEach(i => { const t = S.st[i]; let d = 0;
+    if(t.burn > now){ const v = G(S.looks[i]); d += Math.round(t.bd * (v.bw === 'fire' ? 1.3 : v.br === 'fire' ? .8 : 1)); }
+    if(t.pu > now) d += t.pn * t.pd; else t.pn = 0;
+    if(d > 0){ const b = Math.min(S.sh[i], d); S.sh[i] -= b; S.hp[i] -= d - b; if(S.hp[i] <= 0 && !S.over){ S.over = true; S.win = 1 - i; } }
+  });
+  render(); if(role === 'host') send({t:'state', S:pub(), evt:null}); if(S.over) finish();
+}
+const pub = () => ({hp:S.hp, sh:S.sh, names:S.names, looks:S.looks, max:S.max, stp:[stPub(0), stPub(1)], over:S.over, win:S.win, cd:S.cd});
+const fresh = () => ({hp:[100,100], sh:[0,0], names:[$('#name').value.trim() || 'Wizard','Computer'], looks:[{...LOOK}, randLook()], st:[ns(),ns()], max:[100,100], hist:[[],[]], combo:[0,0], last:[0,0], over:false, win:null, cd:0});
+
+const CD = 10; let cdTimer;
+function runCd(){
+  clearInterval(cdTimer);
+  cdTimer = setInterval(() => {
+    S.cd--;
+    if(S.cd <= 0){ S.cd = 0; clearInterval(cdTimer); render(); fight(); } else render();
+    if(role === 'host') send({t:'state', S:pub(), evt:null});
+  }, 1000);
+}
+function fight(){ flash('Fight!'); clearInterval(tickTimer); tickTimer = setInterval(tick, 1000); if(role === 'local') aiLoop(); $('#eq').focus(); }
+function flash(t){
+  const f = document.createElement('span'); f.className = 'fx'; f.style.cssText = 'left:38%;font-size:3.2rem;color:var(--chalk)';
+  f.textContent = t; $('#arena').appendChild(f); setTimeout(() => f.remove(), 1900);
+}
+
+// ---------- UI ----------
+function render(){
+  [0,1].forEach(i => {
+    const s = i ? 1 - me : me, c = $('#c'+i), sp = role === 'guest' ? S.stp[s] : stPub(s);
+    c.querySelector('.nm').textContent = S.names[s] + (i ? '' : ' (you)');
+    const hp = Math.max(0, Math.ceil(S.hp[s])), sh = Math.ceil(S.sh[s]);
+    c.querySelector('.hp i').style.width = Math.min(100, hp / S.max[s] * 100) + '%'; c.querySelector('.hp em').textContent = hp + ' HP';
+    c.querySelector('.sh i').style.width = Math.min(100, sh) + '%'; c.querySelector('.sh em').textContent = sh ? sh + ' shield' : '';
+    const ch = [[sp.b, '🔥 ' + sp.b + 's', 'Burning'], [sp.p, '☠ ×' + sp.p, 'Poison stacks'], [sp.i, '❄ ×' + sp.i, 'Chill'],
+      [sp.f, '🧊 FROZEN ' + sp.f + 's', 'Frozen'], [sp.a, '🌪 ×' + sp.a, 'Slowed'], [sp.r, '🪨 ×' + sp.r, 'Rocks']];
+    c.querySelector('.stt').innerHTML = ch.filter(x => x[0]).map(x => '<span title="'+x[2]+'">'+x[1]+'</span>').join('');
+  });
+  const cd = S.cd | 0;
+  $('#cd').classList.toggle('hidden', cd <= 0); $('#arena').classList.toggle('hidden', cd > 0);
+  if(cd > 0) $('#cdn').textContent = cd;
+}
+function show(ev){
+  const slot = ev.seat === me ? 0 : 1, who = slot ? S.names[ev.seat] : 'You';
+  const col = /^#[0-9a-f]{6}$/i.test(ev.col) ? ev.col : (ev.kind === 'a' ? '#ff7849' : '#7cc4ff');
+  const li = document.createElement('li');
+  li.innerHTML = '<span class="'+(ev.kind==='a'?'a':'d')+'">'+esc(who)+'</span> cast <span class="sp" style="color:'+col+'">'+esc(ev.name)+'</span> ('+esc(ev.eq)+') '
+    + (ev.kind==='a' ? 'for <b>'+ev.power+'</b>'+(ev.blocked ? ' ('+Math.ceil(ev.blocked)+' blocked)' : '') : 'shield <b>+'+ev.power+'</b>')
+    + '<br>' + ev.parts.map(p => '<span class="chip">'+esc(p)+'</span>').join('') + (ev.fx ? '<br><b>'+esc(ev.fx)+'</b>' : '');
+  $('#feed').prepend(li);
+  while($('#feed').children.length > 6) $('#feed').lastChild.remove();
+  const fx = document.createElement('span');
+  fx.className = 'fx ' + (slot ? 'r' : 'l'); fx.style.color = col; fx.style.textShadow = '0 0 10px ' + col;
+  const anim = (sel, cls) => { const e = $(sel); if(e){ e.classList.remove(cls); void e.getBoundingClientRect(); e.classList.add(cls); } };
+  anim('#c'+slot+' .av svg', 'zap'); if(ev.kind === 'a') anim('#c'+(1-slot)+' .av svg', 'hit');
+  fx.textContent = ev.name + '!'; $('#arena').appendChild(fx);
+  if(ev.kind === 'a'){ const orb = document.createElement('span'); orb.className = 'orb ' + (slot ? 'rl' : 'lr'); orb.style.color = col; $('#arena').appendChild(orb); setTimeout(() => orb.remove(), 800); } setTimeout(() => fx.remove(), 1900);
+}
+const esc = t => String(t).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const say = t => { $('#msg').textContent = t; };
+
+function begin(){
+  $('#menu').classList.add('hidden'); $('#game').classList.remove('hidden');
+  $('#feed').innerHTML = ''; say(''); [0,1].forEach(i => $('#c'+i+' .av').innerHTML = fig(S.looks[i ? 1 - me : me])); [0,1].forEach(i => $('#c'+i+' .pk').innerHTML = perks(S.looks[i ? 1 - me : me]).map(([k,t]) => '<span class="chip '+k+'">'+t+'</span>').join(''));
+  render(); $('#eq').focus();
+  [0,1].forEach(i => { const sd = i ? 1 - me : me;
+    $('#cd'+i).innerHTML = fig(S.looks[sd]) + '<b>' + esc(S.names[sd]) + (i ? '' : ' (you)') + '</b><div class="cdp">❤ ' + S.max[sd] + ' HP</div><ul class="perks">' + perkHtml(S.looks[sd]) + '</ul>'; });
+}
+function finish(){ clearInterval(tickTimer); clearInterval(cdTimer);
+  $('#endT').textContent = S.win === me ? 'You win!' : S.names[S.win] + ' wins!';
+  $('#end').classList.remove('hidden');
+}
+
+// ---------- casting flow ----------
+function handle(seat, raw, kind){
+  const r = cast(seat, raw, kind);
+  if(!r.ok){
+    if(seat === me) say(r.msg); else if(role === 'host') send({t:'err', seat, msg:r.msg});
+    return;
+  }
+  if(seat === me){ $('#eq').value = ''; say(''); }
+  show(r.evt); render();
+  if(role === 'host') send({t:'state', S:pub(), evt:r.evt});
+  if(S.over) finish();
+}
+function doCast(kind){
+  if(S.cd > 0) return say('The duel starts in ' + S.cd + '…');
+  const raw = $('#eq').value;
+  if(role === 'guest'){
+    const A = analyze(raw); if(A.err) return say(A.err);
+    send({t:'cast', eq:raw, kind}); $('#eq').value = ''; say('');
+  } else handle(me, raw, kind);
+}
+$('#atk').onclick = () => doCast('a');
+$('#def').onclick = () => doCast('d');
+document.addEventListener('keydown', e => {
+  if($('#game').classList.contains('hidden') || !S || S.over) return;
+  if(e.key === 'Tab'){ e.preventDefault(); doCast('d'); }
+  else if(e.key === 'Enter' && e.target.tagName !== 'BUTTON'){ e.preventDefault(); doCast('a'); }
+});
+
+const KEYS = ['7','8','9','÷','4','5','6','×','1','2','3','−','0','.','=','+','(',')','²','³'];
+KEYS.concat(['C','⌫']).forEach(k => {
+  const b = document.createElement('button'); b.textContent = k; b.type = 'button';
+  if(k === 'C' || k === '⌫') b.className = 'w';
+  b.onclick = () => { const i = $('#eq'); i.value = k==='C' ? '' : k==='⌫' ? i.value.slice(0,-1) : i.value + k; i.focus(); };
+  $('#pad').appendChild(b);
+});
+
+// ---------- computer opponent ----------
+const AI = [[4500,7000],[2800,4500],[1800,3000]];
+function aiLoop(){
+  const [lo,hi] = AI[aiLevel];
+  setTimeout(() => {
+    if(S.over) return;
+    const kind = S.sh[1] < 12 && S.hp[1] < 65 && Math.random() < .6 ? 'd' : 'a';
+    handle(1, genEq(), kind); aiLoop();
+  }, lo + Math.random() * (hi - lo));
+}
+function genEq(){
+  const pool = ['0125346','3467819','6789'][aiLevel], hard = aiLevel > 0;
+  const num = l => { let s=''; for(let i=0;i<l;i++) s += pick(pool); return s.replace(/^0+(?=\d)/,'') || '6'; };
+  const ops = aiLevel === 0 ? ['+','-'] : aiLevel === 1 ? ['+','-','*','/'] : ['+','-','*','/','^'];
+  const o = pick(ops); let e;
+  if(o === '/'){ const b = 2 + Math.random()*8|0, q = 2 + Math.random()*(hard?12:6)|0; e = b*q + '/' + b; }
+  else if(o === '^') e = num(1) + '^' + pick([2,3]) + '+' + num(1);
+  else { e = num(hard?2:1); for(let i = 0; i < (aiLevel === 2 ? 2 : 1); i++) e += (i ? pick(['+','-']) : o) + num(hard?2:1); }
+  if(aiLevel === 2 && Math.random() < .35) e = e.replace(/\d+/, m => m + '.' + num(1));
+  const v = Function('return ' + e.replace(/\^/g,'**'))();
+  return e + '=' + Math.round(v * 100) / 100;
+}
+
+// ---------- multiplayer (Supabase Realtime broadcast) ----------
+function send(p){ ch.send({type:'broadcast', event:'m', payload:p}); }
+function connect(code, ready){
+  if(!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase){ $('#menuMsg').textContent = 'Add your Supabase URL and anon key at the top of the script first.'; return; }
+  sb = sb || supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  ch = sb.channel('mmd-' + code, {config:{broadcast:{self:false}}});
+  ch.on('broadcast', {event:'m'}, ({payload}) => onMsg(payload));
+  ch.subscribe(st => { if(st === 'SUBSCRIBED') ready(); else if(st === 'CHANNEL_ERROR' || st === 'TIMED_OUT') $('#menuMsg').textContent = 'Could not connect to the room.'; });
+}
+function onMsg(m){
+  if(role === 'host'){
+    if(m.t === 'join'){
+      S.joined = true; S.names[1] = String(m.name).slice(0,14) || 'Rival'; S.looks[1] = clean(m.look);
+      if(S.started) send({t:'state', S:pub(), evt:null});
+      else { send({t:'lobby', S:{names:S.names, looks:S.looks}}); drawLobby(); }
+    } else if(m.t === 'look' && m.seat === 1 && !S.started){
+      S.names[1] = String(m.name).slice(0,14) || 'Rival'; S.looks[1] = clean(m.look); drawLobby();
+    } else if(m.t === 'cast') handle(1, String(m.eq).slice(0,80), m.kind === 'd' ? 'd' : 'a');
+  } else if(role === 'guest'){
+    if(m.t === 'lobby'){
+      clearInterval(joinTimer); S = Object.assign(S || {}, m.S); S.looks = S.looks.map(clean); S.joined = true; toLobby();
+    } else if(m.t === 'look' && m.seat === 0 && $('#game').classList.contains('hidden')){
+      S.names[0] = String(m.name).slice(0,14) || 'Host'; S.looks[0] = clean(m.look); drawLobby();
+    } else if(m.t === 'state'){
+      clearInterval(joinTimer);
+      const first = $('#game').classList.contains('hidden'), was = S && S.cd > 0;
+      S = Object.assign(S || {}, m.S); S.looks = S.looks.map(clean);
+      if(first) begin();
+      if(m.evt) show(m.evt);
+      render(); if(was && !(S.cd > 0)) flash('Fight!'); if(S.over) finish();
+    } else if(m.t === 'err' && m.seat === me) say(m.msg);
+  }
+}
+
+// ---------- menu ----------
+$('#vsAI').onclick = () => { role = 'local'; me = 0; aiLevel = +$('#diff').value; S = fresh(); S.names[1] = ['Apprentice Bot','Mage Bot','Archmage Bot'][aiLevel]; initHp(); S.cd = CD; begin(); runCd(); };
+$('#host').onclick = () => {
+  role = 'host'; me = 0; S = fresh(); S.names[1] = 'Rival';
+  roomCode = Array.from({length:4}, () => pick('ABCDEFGHJKLMNPQRSTUVWXYZ')).join('');
+  connect(roomCode, toLobby);
+};
+$('#join').onclick = () => {
+  const code = $('#code').value.trim().toUpperCase();
+  if(code.length !== 4) return $('#menuMsg').textContent = 'Enter the 4-letter room code.';
+  role = 'guest'; me = 1; roomCode = code;
+  S = {names:['Host', nm()], looks:[randLook(), {...LOOK}], hp:[100,100], sh:[0,0], over:false};
+  connect(code, () => {
+    $('#menuMsg').textContent = 'Joining room ' + code + '…';
+    const j = () => send({t:'join', name:nm(), look:{...LOOK}});
+    j(); joinTimer = setInterval(j, 2000);
+  });
+};
+$('#start').onclick = () => { if(!S.joined) return; S.started = true; initHp(); S.cd = CD; send({t:'state', S:pub(), evt:null}); begin(); runCd(); };
+setForm(); lookChanged();
+$('#again').onclick = () => location.reload();
+</script>
+</body>
+</html>
