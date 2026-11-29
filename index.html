@@ -210,7 +210,7 @@ code{background:#08171a;color:var(--chalk);border-radius:5px;padding:0 5px;font-
       <li><b>Attack</b>: + and − hit for 10, × ÷ and powers hit for 20. <b>Shield</b>: + − absorbs 10, × ÷ powers absorbs 40 (about 1 add attack, or 2 multiply attacks).</li>
       <li>Digits: 6 7 8 9 boost power, 3 4 are neutral, 0 1 2 5 weaken it.</li>
       <li>Bonuses: decimals (+0.25 each), squares (+0.5) and cubes (+1), extra terms (+0.1 each), brackets (+0.25 each), mixing operators (+0.3), big numbers (+0.1 per digit past 4), and combos: switching spell type within 5 seconds (+0.1 per step).</li>
-      <li>Fatigue: repeating a spell type in the last 30 seconds is ×0.8 each time, and repeating the same equation is ×0.4 more.</li>
+      <li>Fatigue: repeating a spell type in the last 30 seconds is ×0.8 each time. You can never reuse an equation in the same duel, even with the numbers swapped (7+8 and 8+7 count as the same), so mix it up.</li>
       <li>Shields soak damage before health and stack up to 100. Spells need 1.2 seconds to recharge.</li>
       <li>Attacks are capped at 40 (shields 60) before gear and 60 (shields 90) after, or 78 against a belt weakness. The lowest health is 90, so no spell wins a duel in one hit.</li>
       <li>Every duel starts with a 10 second countdown so you can study each other's health and gear. Spells unlock when it ends, and outfits can only be changed in the lobby before the host presses Start.</li>
@@ -234,8 +234,8 @@ code{background:#08171a;color:var(--chalk);border-radius:5px;padding:0 5px;font-
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 // ====== PASTE YOUR SUPABASE PROJECT DETAILS HERE (Project Settings > API). Uses Realtime broadcast only, no tables. ======
-const SUPABASE_URL = 'https://doufdaepevgduumxuxbc.supabase.co';
-const SUPABASE_ANON_KEY = 'sb_publishable_FQKbWh_FmmK1iVjCcDNIyw_a9HhTkl_';
+const SUPABASE_URL = '';
+const SUPABASE_ANON_KEY = '';
 // ==========================================================================================================
 
 const $ = s => document.querySelector(s);
@@ -365,6 +365,11 @@ function analyze(raw){
   return A;
 }
 
+// equations count as the same if they only differ by order (7+8 and 8+7) or by padding zeros (07+8)
+function canon(e){
+  const m = e.match(/^[\d.]+([+*])[\d.]+(?:\1[\d.]+)*$/);
+  return m ? e.split(m[1]).map(x => parseFloat(x)).sort((a, b) => a - b).join(m[1]) : e;
+}
 const OPN = {add:'addition', sub:'subtraction', mul:'multiplication', div:'division', pow:'square/cube'};
 // gear effects, in the same order as the HATS, CAPES, WANDS, SHOES and BELTS lists
 const HAT_FX = [null,['pow',1.4,'add',.8],['mul',1.3,'sub',.9],['add',1.35,'div',.85],['div',1.25,'add',.95],['sub',1.3,'pow',.9],['add',1.25,'mul',.95],['sub',1.2,null,1],['mul',1.45,'sub',.75],['div',1.3,'add',.9],['add',1.2,null,1]]; // buff op, buff, penalty op, penalty (all net +20%)
@@ -415,6 +420,8 @@ function cast(seat, raw, kind){
   if(now - (S.last[seat] || 0) < 1200 + 500 * slow) return {ok:false, msg: slow ? 'Slowed by air magic…' : 'Your spell is still charging…'};
   const A = analyze(raw);
   if(A.err) return {ok:false,msg:A.err};
+  const key = canon(A.e);
+  if(S.used[seat].includes(key)) return {ok:false, msg:'You already used that equation this battle. Think of a new one!'};
   const op = A.div?'div':A.mul?'mul':A.pw?'pow':A.minus?'sub':'add';
   const heavy = A.div || A.mul || A.pw;
   const base = kind==='a' ? (heavy?20:10) : (heavy?40:10);
@@ -445,7 +452,7 @@ function cast(seat, raw, kind){
   if(capeM !== 1) parts.push('Cape ×' + capeM);
   if(shoeM !== 1) parts.push('Shoes ×' + shoeM);
   if(fat < 1) parts.push('Fatigue ×'+fat.toFixed(2));
-  h.push({op, e:A.e, t:now}); S.last[seat] = now;
+  h.push({op, e:A.e, t:now}); S.last[seat] = now; S.used[seat].push(key);
   const o = 1 - seat, tgt = S.st[o]; let blocked = 0, fx = '';
   if(kind === 'a'){ const v = G(S.looks[o]); if(v.bw === op){ power = Math.round(power * 1.3); parts.push('Weak spot ×1.3'); } else if(v.br === op){ power = Math.max(1, Math.round(power * .8)); parts.push('Resisted ×0.8'); } }
   if(kind === 'a'){
@@ -473,7 +480,7 @@ function tick(){
   render(); if(role === 'host') send({t:'state', S:pub(), evt:null}); if(S.over) finish();
 }
 const pub = () => ({hp:S.hp, sh:S.sh, names:S.names, looks:S.looks, max:S.max, stp:[stPub(0), stPub(1)], over:S.over, win:S.win, cd:S.cd, sur:S.sur});
-const fresh = () => ({hp:[100,100], sh:[0,0], names:[$('#name').value.trim() || 'Wizard','Computer'], looks:[{...LOOK}, randLook()], st:[ns(),ns()], max:[100,100], hist:[[],[]], combo:[0,0], last:[0,0], over:false, win:null, cd:0, sur:null});
+const fresh = () => ({hp:[100,100], sh:[0,0], names:[$('#name').value.trim() || 'Wizard','Computer'], looks:[{...LOOK}, randLook()], used:[[],[]], st:[ns(),ns()], max:[100,100], hist:[[],[]], combo:[0,0], last:[0,0], over:false, win:null, cd:0, sur:null});
 
 const CD = 10; let cdTimer;
 function runCd(){
@@ -580,7 +587,8 @@ function aiLoop(){
   setTimeout(() => {
     if(S.over) return;
     const kind = S.sh[1] < 12 && S.hp[1] < 65 && Math.random() < .6 ? 'd' : 'a';
-    handle(1, genEq(), kind); aiLoop();
+    let eq = genEq(); for(let n = 0; n < 12 && S.used[1].includes(canon(eq.split('=')[0])); n++) eq = genEq();
+    handle(1, eq, kind); aiLoop();
   }, lo + Math.random() * (hi - lo));
 }
 function genEq(){
