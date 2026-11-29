@@ -210,9 +210,10 @@ code{background:#08171a;color:var(--chalk);border-radius:5px;padding:0 5px;font-
       <li><b>Attack</b>: + and − hit for 10, × ÷ and powers hit for 20. <b>Shield</b>: + − absorbs 10, × ÷ powers absorbs 40 (about 1 add attack, or 2 multiply attacks).</li>
       <li>Digits: 6 7 8 9 boost power, 3 4 are neutral, 0 1 2 5 weaken it.</li>
       <li>Bonuses: decimals (+0.25 each), squares (+0.5) and cubes (+1), extra terms (+0.1 each), brackets (+0.25 each), mixing operators (+0.3), big numbers (+0.1 per digit past 4), and combos: switching spell type within 5 seconds (+0.1 per step).</li>
+      <li>Multiplying by 1 (like <code>1*9</code> or <code>9*1</code>) isn't allowed.</li>
       <li>Fatigue: repeating a spell type in the last 30 seconds is ×0.8 each time. You can never reuse an equation in the same duel, even with the numbers swapped (7+8 and 8+7 count as the same), so mix it up.</li>
       <li>Shields soak damage before health and stack up to 100. Spells need 1.2 seconds to recharge.</li>
-      <li>Attacks are capped at 40 (shields 60) before gear and 60 (shields 90) after, or 78 against a belt weakness. The lowest health is 90, so no spell wins a duel in one hit.</li>
+      <li>Attacks are capped at 40 (shields 60) before gear and 60 (shields 90) after, or 78 against a belt weakness. On top of that, no single spell can ever deal more than 75% of the target's maximum health, so nobody is knocked out from full health by one spell.</li>
       <li>Every duel starts with a 10 second countdown so you can study each other's health and gear. Spells unlock when it ends, and outfits can only be changed in the lobby before the host presses Start.</li>
       <li>Every wizard wears a hat, cape, wand, shoes and belt. Buffs ▲ and debuffs ▼ are listed together next to each wizard:
         <ul><li><b>Hats</b> buff one operation and most weaken another. The bigger the buff, the bigger the penalty. The duck and traffic cone have no penalty but a smaller buff.</li>
@@ -351,6 +352,7 @@ function analyze(raw){
   const e = p[0];
   if(!/^[0-9.+\-*\/^()]+$/.test(e) || !/^-?(\d+\.?\d*|\.\d+)$/.test(p[1])) return {err:'Use numbers and + − × ÷ ( ) ^2 ^3 only'};
   if(/\*\*/.test(e) || /\^(?![23](?![\d.]))/.test(e)) return {err:'Powers must be ^2 (square) or ^3 (cube)'};
+  if(/(^|[^\d.])1(\.0*)?\*|\*1(\.0*)?(?![\d.])|\(1(\.0*)?\)\*|\*\(1(\.0*)?\)/.test(e)) return {err:'Multiplying by 1 is too easy. Pick a bigger number!'};
   let v;
   try{ v = Function('"use strict";return ('+e.replace(/\^/g,'**')+')')(); }catch(x){ return {err:"That equation doesn't parse"}; }
   if(typeof v !== 'number' || !isFinite(v)) return {err:'The result is not a number'};
@@ -455,6 +457,7 @@ function cast(seat, raw, kind){
   h.push({op, e:A.e, t:now}); S.last[seat] = now; S.used[seat].push(key);
   const o = 1 - seat, tgt = S.st[o]; let blocked = 0, fx = '';
   if(kind === 'a'){ const v = G(S.looks[o]); if(v.bw === op){ power = Math.round(power * 1.3); parts.push('Weak spot ×1.3'); } else if(v.br === op){ power = Math.max(1, Math.round(power * .8)); parts.push('Resisted ×0.8'); } }
+  if(kind === 'a'){ const lim = Math.floor(S.max[o] * .75); if(power > lim){ power = lim; parts.push('Damage limit'); } }
   if(kind === 'a'){
     if(tgt.rock > 0){ tgt.rock--; blocked = power; fx = '🪨 Stopped by a rock'; }
     else {
@@ -587,7 +590,7 @@ function aiLoop(){
   setTimeout(() => {
     if(S.over) return;
     const kind = S.sh[1] < 12 && S.hp[1] < 65 && Math.random() < .6 ? 'd' : 'a';
-    let eq = genEq(); for(let n = 0; n < 12 && S.used[1].includes(canon(eq.split('=')[0])); n++) eq = genEq();
+    let eq = genEq(); for(let n = 0; n < 12 && (analyze(eq).err || S.used[1].includes(canon(eq.split('=')[0]))); n++) eq = genEq();
     handle(1, eq, kind); aiLoop();
   }, lo + Math.random() * (hi - lo));
 }
