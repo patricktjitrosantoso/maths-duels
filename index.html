@@ -210,17 +210,17 @@ code{background:#08171a;color:var(--chalk);border-radius:5px;padding:0 5px;font-
       <li><b>Attack</b>: + and − hit for 10, × ÷ and powers hit for 20. <b>Shield</b>: + − absorbs 10, × ÷ powers absorbs 40 (about 1 add attack, or 2 multiply attacks).</li>
       <li>Digits: 6 7 8 9 boost power, 3 4 are neutral, 0 1 2 5 weaken it.</li>
       <li>Bonuses: decimals (+0.25 each), squares (+0.5) and cubes (+1), extra terms (+0.1 each), brackets (+0.25 each), mixing operators (+0.3), big numbers (+0.1 per digit past 4), and combos: switching spell type within 5 seconds (+0.1 per step).</li>
-      <li>Multiplying by 1 (like <code>1*9</code> or <code>9*1</code>) isn't allowed.</li>
-      <li>Fatigue: repeating a spell type in the last 30 seconds is ×0.8 each time. You can never reuse an equation in the same duel, even with the numbers swapped (7+8 and 8+7 count as the same), so mix it up.</li>
+      <li>You can't add, multiply or divide with any whole number from -3 to 3 (that includes 0 and negatives like -2, but decimals like 2.5 are fine), so <code>2+9</code>, <code>3*7</code>, <code>8/2</code> and <code>9*-2</code> are out. Subtraction can still use small numbers, like <code>9-2</code>.</li>
+      <li>Repeating: casting the same operation again and again in a row halves the spell each time (×0.5, then ×0.25, then ×0.125 and so on). Switching to a different operation resets it. You can never reuse an equation in the same duel, even with the numbers swapped (7+8 and 8+7 count as the same), so mix it up.</li>
       <li>Shields soak damage before health and stack up to 100. Spells need 1.2 seconds to recharge.</li>
       <li>Attacks are capped at 40 (shields 60) before gear and 60 (shields 90) after, or 78 against a belt weakness. On top of that, no single spell can ever deal more than 75% of the target's maximum health, so nobody is knocked out from full health by one spell.</li>
       <li>Every duel starts with a 10 second countdown so you can study each other's health and gear. Spells unlock when it ends, and outfits can only be changed in the lobby before the host presses Start.</li>
       <li>Every wizard wears a hat, cape, wand, shoes and belt. Buffs ▲ and debuffs ▼ are listed together next to each wizard:
-        <ul><li><b>Hats</b> buff one operation and most weaken another. The bigger the buff, the bigger the penalty. The duck and traffic cone have no penalty but a smaller buff.</li>
+        <ul><li><b>Hats</b> buff one operation and most weaken another. The bigger the buff, the bigger the penalty. The top hat and chef hat have no penalty but a smaller buff.</li>
         <li><b>Capes</b> trade attack, shield and health (90 to 120 HP).</li>
         <li><b>Wands</b> make some digits extra strong (better than 6 to 9) and a few digits weak.</li>
         <li><b>Belts</b> set your spell colour, make you take +30% from one thing (an operation or burn damage) and 20% less from another.</li>
-        <li><b>Shoes</b> give an element on one spell type, but those spells hit 10 to 25% softer.</li></ul></li>
+        <li><b>Shoes</b> give an element on one spell type, but those spells hit 5 to 30% softer.</li></ul></li>
       <li>Elements only land when a hit gets past the shield, and burn and poison damage drains shields first:
         <ul><li>🔥 <b>Fire</b> (Rocket boots, multiply attacks): burns for 5 seconds at 20% of the spell per second. It does not stack while burning.</li>
         <li>☠ <b>Poison</b> (Clown shoes, subtract attacks): weaker, but every hit adds a stack and refreshes the 6 second timer.</li>
@@ -345,6 +345,17 @@ function toLobby(){
 }
 
 // ---------- spell engine ----------
+// true if a whole number from -3 to 3 (decimals are exempt) is added, multiplied or divided (a power like 3^2 counts as its result, so it is fine)
+function tiny(e){
+  const c = e.replace(/\(-?(?:\d+\.?\d*|\.\d+)\)\^[23]/g,'99').replace(/(\d+\.?\d*|\.\d+)\^[23]/g,'99').replace(/\)\^[23]/g,')')
+    .replace(/\((-?(?:\d+\.?\d*|\.\d+))\)/g,'$1');
+  const t = [], md = x => x === '*' || x === '/';
+  (c.match(/\d+\.?\d*|\.\d+|[-+*\/()]/g) || []).forEach(x => {
+    if(/^[\d.]/.test(x) && t[t.length-1] === '-' && (t.length === 1 || ['(','+','-','*','/'].includes(t[t.length-2]))) { t.pop(); t.push('-' + x); }
+    else t.push(x);
+  });
+  return t.some((x,i) => /^-?\d+$/.test(x) && Math.abs(parseInt(x, 10)) <= 3 && (md(t[i-1]) || md(t[i+1]) || t[i-1] === '+' || (t[i+1] === '+' && t[i-1] !== '-')));
+}
 function analyze(raw){
   const s = raw.replace(/×/g,'*').replace(/÷/g,'/').replace(/[−–]/g,'-').replace(/²/g,'^2').replace(/³/g,'^3').replace(/\s+/g,'');
   const p = s.split('=');
@@ -352,7 +363,7 @@ function analyze(raw){
   const e = p[0];
   if(!/^[0-9.+\-*\/^()]+$/.test(e) || !/^-?(\d+\.?\d*|\.\d+)$/.test(p[1])) return {err:'Use numbers and + − × ÷ ( ) ^2 ^3 only'};
   if(/\*\*/.test(e) || /\^(?![23](?![\d.]))/.test(e)) return {err:'Powers must be ^2 (square) or ^3 (cube)'};
-  if(/(^|[^\d.])1(\.0*)?\*|\*1(\.0*)?(?![\d.])|\(1(\.0*)?\)\*|\*\(1(\.0*)?\)/.test(e)) return {err:'Multiplying by 1 is too easy. Pick a bigger number!'};
+  if(tiny(e)) return {err:"Whole numbers from -3 to 3 can't be added, multiplied or divided. Use bigger numbers or a decimal (small ones are fine for subtraction)."};
   let v;
   try{ v = Function('"use strict";return ('+e.replace(/\^/g,'**')+')')(); }catch(x){ return {err:"That equation doesn't parse"}; }
   if(typeof v !== 'number' || !isFinite(v)) return {err:'The result is not a number'};
@@ -374,10 +385,10 @@ function canon(e){
 }
 const OPN = {add:'addition', sub:'subtraction', mul:'multiplication', div:'division', pow:'square/cube'};
 // gear effects, in the same order as the HATS, CAPES, WANDS, SHOES and BELTS lists
-const HAT_FX = [null,['pow',1.4,'add',.8],['mul',1.3,'sub',.9],['add',1.35,'div',.85],['div',1.25,'add',.95],['sub',1.3,'pow',.9],['add',1.25,'mul',.95],['sub',1.2,null,1],['mul',1.45,'sub',.75],['div',1.3,'add',.9],['add',1.2,null,1]]; // buff op, buff, penalty op, penalty (all net +20%)
-const CAPE_FX = [[1,1,0],[.75,1.25,20],[1.3,1,-10],[1.5,.8,-10],[.8,1.4,0],[1.1,1.1,0]]; // attack, shield, health change (all net +20)
+const HAT_FX = [null,['pow',1.4,'add',.8],['mul',1.2,null,1],['add',1.45,'div',.75],['div',1.2,null,1],['sub',1.4,'pow',.8],['add',1.35,'mul',.85],['sub',1.35,'div',.85],['mul',1.3,'div',.9],['div',1.25,'mul',.95],['add',1.3,'pow',.9]]; // buff op, buff, penalty op, penalty (all net +20%)
+const CAPE_FX = [[1,1,0],[.75,1.25,20],[1.3,1,-10],[1.35,.9,-5],[.8,1.4,0],[1.1,1.1,0]]; // attack, shield, health change (all net +20)
 const WAND_FX = [['',''],['134','8'],['4789',''],['456','3'],['1369','7'],['025','38'],['128','6'],['579','']]; // strong digits, weak digits (all net about +1.5)
-const SHOE_FX = [null,['earth','pow','d',.75],['poison','sub','a',.85],['ice','div','a',.8],['air','add','a',.9],['fire','mul','a',.8]]; // element, spell type, attack/defend, power of those spells
+const SHOE_FX = [null,['earth','pow','d',.75],['poison','sub','a',.9],['ice','div','a',.75],['air','add','a',.95],['fire','mul','a',.7]]; // element, spell type, attack/defend, power of those spells
 const BELT_FX = [null,['#7dff7d','Green','add','sub'],['#ffd54a','Gold','mul','add'],['#e0b97a','Tan','fire','mul'],['#ff4fa0','Pink','sub','div'],['#ff3b3b','Red','div','pow'],['#b06bff','Purple','pow','fire']]; // colour, name, weak to (+30%), resists (-20%)
 const EL = {fire:['🔥 Fire'], poison:['☠ Poison'], ice:['❄ Ice'], air:['🌪 Air'], earth:['🪨 Earth']};
 const ns = () => ({burn:0, bd:0, pn:0, pu:0, pd:0, cn:0, cu:0, stun:0, sn:0, su:0, rock:0});
@@ -441,7 +452,7 @@ function cast(seat, raw, kind){
   const big = Math.min(.6, .1 * Math.max(0, digs.length - 4));
   const combo = Math.min(.5, .1 * S.combo[seat]);
   const same = h.filter(x => x.op === op).length;
-  const fat = Math.pow(.8, same) * (h.some(x => x.e === A.e) ? .4 : 1);
+  const stk = S.streak[seat], run = stk.op === op ? stk.n + 1 : 1, fat = Math.pow(.5, run - 1);
   const add = dec + pw + terms + par + mix + big + combo;
   let power = Math.max(1, Math.min(kind === 'a' ? 40 : 60, Math.round(base * (1 + add) * dig * fat)));
   const hatM = g.hat.op === op ? g.hat.m : g.hat.dop === op ? g.hat.dm : 1, capeM = kind === 'a' ? g.atk : g.def;
@@ -453,8 +464,8 @@ function cast(seat, raw, kind){
   if(hatM !== 1) parts.push('Hat ×' + hatM);
   if(capeM !== 1) parts.push('Cape ×' + capeM);
   if(shoeM !== 1) parts.push('Shoes ×' + shoeM);
-  if(fat < 1) parts.push('Fatigue ×'+fat.toFixed(2));
-  h.push({op, e:A.e, t:now}); S.last[seat] = now; S.used[seat].push(key);
+  if(fat < 1) parts.push('Repeat ×' + fat);
+  h.push({op, e:A.e, t:now}); S.last[seat] = now; S.used[seat].push(key); S.streak[seat] = {op, n:run};
   const o = 1 - seat, tgt = S.st[o]; let blocked = 0, fx = '';
   if(kind === 'a'){ const v = G(S.looks[o]); if(v.bw === op){ power = Math.round(power * 1.3); parts.push('Weak spot ×1.3'); } else if(v.br === op){ power = Math.max(1, Math.round(power * .8)); parts.push('Resisted ×0.8'); } }
   if(kind === 'a'){ const lim = Math.floor(S.max[o] * .75); if(power > lim){ power = lim; parts.push('Damage limit'); } }
@@ -483,7 +494,7 @@ function tick(){
   render(); if(role === 'host') send({t:'state', S:pub(), evt:null}); if(S.over) finish();
 }
 const pub = () => ({hp:S.hp, sh:S.sh, names:S.names, looks:S.looks, max:S.max, stp:[stPub(0), stPub(1)], over:S.over, win:S.win, cd:S.cd, sur:S.sur});
-const fresh = () => ({hp:[100,100], sh:[0,0], names:[$('#name').value.trim() || 'Wizard','Computer'], looks:[{...LOOK}, randLook()], used:[[],[]], st:[ns(),ns()], max:[100,100], hist:[[],[]], combo:[0,0], last:[0,0], over:false, win:null, cd:0, sur:null});
+const fresh = () => ({hp:[100,100], sh:[0,0], names:[$('#name').value.trim() || 'Wizard','Computer'], looks:[{...LOOK}, randLook()], used:[[],[]], streak:[{op:'',n:0},{op:'',n:0}], st:[ns(),ns()], max:[100,100], hist:[[],[]], combo:[0,0], last:[0,0], over:false, win:null, cd:0, sur:null});
 
 const CD = 10; let cdTimer;
 function runCd(){
@@ -596,10 +607,10 @@ function aiLoop(){
 }
 function genEq(){
   const pool = ['0125346','3467819','6789'][aiLevel], hard = aiLevel > 0;
-  const num = l => { let s=''; for(let i=0;i<l;i++) s += pick(pool); return s.replace(/^0+(?=\d)/,'') || '6'; };
+  const num = l => { let s; do { s = ''; for(let i=0;i<l;i++) s += pick(pool); s = s.replace(/^0+(?=\d)/,'') || '6'; } while(+s <= 3); return s; };
   const ops = aiLevel === 0 ? ['+','-'] : aiLevel === 1 ? ['+','-','*','/'] : ['+','-','*','/','^'];
   const o = pick(ops); let e;
-  if(o === '/'){ const b = 2 + Math.random()*8|0, q = 2 + Math.random()*(hard?12:6)|0; e = b*q + '/' + b; }
+  if(o === '/'){ const b = 4 + Math.random()*6|0, q = 4 + Math.random()*(hard?12:6)|0; e = b*q + '/' + b; }
   else if(o === '^') e = num(1) + '^' + pick([2,3]) + '+' + num(1);
   else { e = num(hard?2:1); for(let i = 0; i < (aiLevel === 2 ? 2 : 1); i++) e += (i ? pick(['+','-']) : o) + num(hard?2:1); }
   if(aiLevel === 2 && Math.random() < .35) e = e.replace(/\d+/, m => m + '.' + num(1));
