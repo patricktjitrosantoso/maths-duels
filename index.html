@@ -50,7 +50,7 @@ input[type=color]{height:38px;padding:3px}
 .lob svg{width:80px;height:120px}.lob.f svg{transform:scaleX(-1)}
 #lobMsg{color:var(--spell);min-height:1.3em;font-weight:700;margin-bottom:8px}
 /* game */
-#game .wrap{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(300px,.8fr);gap:14px;height:calc(100vh - 28px);height:calc(100dvh - 28px);min-height:560px}
+#game .wrap{-webkit-user-select:none;user-select:none;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(300px,.8fr);gap:14px;height:calc(100vh - 28px);height:calc(100dvh - 28px);min-height:560px}
 .battle,.ctrl{display:flex;flex-direction:column;gap:10px;min-height:0}
 .duelists{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .card{display:flex;gap:8px;align-items:center;background:rgba(0,0,0,.2);border:1px solid var(--line);border-radius:14px;padding:8px 10px}
@@ -78,7 +78,7 @@ input[type=color]{height:38px;padding:3px}
 #feed li:first-child{background:rgba(196,176,255,.13);font-weight:800}
 .a{color:var(--atk)}.d{color:var(--shd)}.sp{color:var(--spell)}
 .ctrl .top{display:flex;gap:8px;justify-content:space-between}
-#eq{width:100%;font-size:1.5rem;text-align:center;letter-spacing:.06em;border:2px solid rgba(255,255,255,.14);border-radius:12px;padding:11px}
+#eq{-webkit-user-select:text;user-select:text;width:100%;font-size:1.5rem;text-align:center;letter-spacing:.06em;border:2px solid rgba(255,255,255,.14);border-radius:12px;padding:11px}
 #eq:focus{border-color:var(--spell);box-shadow:0 0 0 4px rgba(196,176,255,.18);outline:none}
 #msg{min-height:1.3em;color:var(--hp);font-weight:800;font-size:.9rem}
 #pad{display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:minmax(38px,1fr);gap:6px;flex:1;min-height:0}
@@ -173,12 +173,12 @@ code{background:#08171a;color:var(--chalk);border-radius:5px;padding:0 5px;font-
         <div class="card me" id="c0"><div class="av"></div><div class="in"><b class="nm"></b><div class="bar hp" title="Health"><i></i><em></em></div><div class="bar sh" title="Shield"><i></i><em></em></div><div class="stt"></div><div class="pk"></div></div></div>
         <div class="card" id="c1"><div class="av"></div><div class="in"><b class="nm"></b><div class="bar hp" title="Health"><i></i><em></em></div><div class="bar sh" title="Shield"><i></i><em></em></div><div class="stt"></div><div class="pk"></div></div></div>
       </div>
-      <div id="cd" class="hidden"><div id="cdn"></div><p class="sub" style="margin:.2em 0">Study each other's gear. Spells unlock when the countdown ends.</p><div class="lobrow"><div id="cd0" class="lob"></div><div id="cd1" class="lob f"></div></div></div>
+      <div id="cd" class="hidden"><div id="cdn"></div><p class="sub" style="margin:.2em 0">Study each other's gear. Spells unlock when the countdown ends. Copying or pasting loses the match.</p><div class="lobrow"><div id="cd0" class="lob"></div><div id="cd1" class="lob f"></div></div></div>
       <div id="arena"><ul id="feed" aria-live="polite"></ul></div>
     </section>
     <section class="ctrl panel">
       <div class="top"><button id="helpG" class="ghost" type="button">📖 Rules</button><button id="sur" class="ghost danger" type="button">🏳 Surrender</button></div>
-      <input id="eq" autocomplete="off" inputmode="none" placeholder="6*7=42" aria-label="Equation and answer">
+      <input id="eq" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="none" placeholder="6*7=42" aria-label="Equation and answer">
       <div id="msg" role="alert"></div>
       <div id="pad"></div>
       <div class="casts"><button id="atk">⚔ Attack <kbd>Enter</kbd></button><button id="def">🛡 Defend <kbd>Tab</kbd></button></div>
@@ -212,6 +212,7 @@ code{background:#08171a;color:var(--chalk);border-radius:5px;padding:0 5px;font-
       <li>Bonuses: decimals (+0.25 each), squares (+0.5) and cubes (+1), extra terms (+0.1 each), brackets (+0.25 each), mixing operators (+0.3), big numbers (+0.1 per digit past 4), and combos: switching spell type within 5 seconds (+0.1 per step).</li>
       <li>You can't add, multiply or divide with any whole number from -3 to 3 (that includes 0 and negatives like -2, but decimals like 2.5 are fine), so <code>2+9</code>, <code>3*7</code>, <code>8/2</code> and <code>9*-2</code> are out. Subtraction can still use small numbers, like <code>9-2</code>.</li>
       <li>Repeated digits weaken a spell. The more of your digits are repeats, the weaker it gets (down to ×0.2 if they are all the same), so <code>17*5</code> beats <code>800000000*5</code>.</li>
+      <li>Copy and paste are blocked. Trying to copy, cut, paste or drag text into the equation box during a duel (including the countdown) disqualifies you and you lose the match immediately.</li>
       <li>Repeating: casting the same operation again and again in a row halves the spell each time (×0.5, then ×0.25, then ×0.125 and so on). Switching to a different operation resets it. You can never reuse an equation in the same duel, even with the numbers swapped (7+8 and 8+7 count as the same), so mix it up.</li>
       <li>Shields soak damage before health and stack up to 100. Spells need 1.2 seconds to recharge.</li>
       <li>Attacks are capped at 40 (shields 60) before gear and 60 (shields 90) after, or 78 against a belt weakness. On top of that, no single spell can ever deal more than 75% of the target's maximum health, so nobody is knocked out from full health by one spell.</li>
@@ -496,8 +497,8 @@ function tick(){
   });
   render(); if(role === 'host') send({t:'state', S:pub(), evt:null}); if(S.over) finish();
 }
-const pub = () => ({hp:S.hp, sh:S.sh, names:S.names, looks:S.looks, max:S.max, stp:[stPub(0), stPub(1)], over:S.over, win:S.win, cd:S.cd, sur:S.sur});
-const fresh = () => ({hp:[100,100], sh:[0,0], names:[$('#name').value.trim() || 'Wizard','Computer'], looks:[{...LOOK}, randLook()], used:[[],[]], streak:[{op:'',n:0},{op:'',n:0}], st:[ns(),ns()], max:[100,100], hist:[[],[]], combo:[0,0], last:[0,0], over:false, win:null, cd:0, sur:null});
+const pub = () => ({hp:S.hp, sh:S.sh, names:S.names, looks:S.looks, max:S.max, stp:[stPub(0), stPub(1)], over:S.over, win:S.win, cd:S.cd, sur:S.sur, cheat:S.cheat});
+const fresh = () => ({hp:[100,100], sh:[0,0], names:[$('#name').value.trim() || 'Wizard','Computer'], looks:[{...LOOK}, randLook()], used:[[],[]], streak:[{op:'',n:0},{op:'',n:0}], st:[ns(),ns()], max:[100,100], hist:[[],[]], combo:[0,0], last:[0,0], over:false, win:null, cd:0, sur:null, cheat:null});
 
 const CD = 10; let cdTimer;
 function runCd(){
@@ -557,7 +558,7 @@ function begin(){
     $('#cd'+i).innerHTML = fig(S.looks[sd]) + '<b>' + esc(S.names[sd]) + (i ? '' : ' (you)') + '</b><div class="cdp">❤ ' + S.max[sd] + ' HP</div><ul class="perks">' + perkHtml(S.looks[sd]) + '</ul>'; });
 }
 function finish(){ clearInterval(tickTimer); clearInterval(cdTimer);
-  $('#endT').textContent = S.sur != null ? (S.sur === me ? 'You surrendered' : S.names[S.sur] + ' surrendered. You win!') : S.win === me ? 'You win!' : S.names[S.win] + ' wins!';
+  $('#endT').textContent = S.cheat != null ? (S.cheat === me ? 'Disqualified for copying or pasting' : S.names[S.cheat] + ' was disqualified for copying or pasting. You win!') : S.sur != null ? (S.sur === me ? 'You surrendered' : S.names[S.sur] + ' surrendered. You win!') : S.win === me ? 'You win!' : S.names[S.win] + ' wins!';
   $('#end').classList.remove('hidden');
 }
 
@@ -638,6 +639,7 @@ function onMsg(m){
       else { send({t:'lobby', S:{names:S.names, looks:S.looks}}); drawLobby(); }
     } else if(m.t === 'look' && m.seat === 1 && !S.started){
       S.names[1] = String(m.name).slice(0,14) || 'Rival'; S.looks[1] = clean(m.look); drawLobby();
+    } else if(m.t === 'cheat' && !S.over){ S.over = true; S.sur = 1; S.cheat = 1; S.win = 0; render(); send({t:'state', S:pub(), evt:null}); finish();
     } else if(m.t === 'surrender' && !S.over){ S.over = true; S.sur = 1; S.win = 0; render(); send({t:'state', S:pub(), evt:null}); finish();
     } else if(m.t === 'cast') handle(1, String(m.eq).slice(0,80), m.kind === 'd' ? 'd' : 'a');
   } else if(role === 'guest'){
@@ -686,6 +688,25 @@ function surrender(){
   if(role === 'host') send({t:'state', S:pub(), evt:null});
   finish();
 }
+function cheat(){
+  if(!S || S.over || $('#game').classList.contains('hidden')) return;
+  if(role === 'guest'){ send({t:'cheat'}); say('Copy and paste is not allowed. You are disqualified.'); return; }
+  S.over = true; S.sur = me; S.cheat = me; S.win = 1 - me; render();
+  if(role === 'host') send({t:'state', S:pub(), evt:null});
+  finish();
+}
+// copying, cutting, pasting or dropping text during a duel is blocked and loses the match
+['paste','drop','cut','copy'].forEach(ev => document.addEventListener(ev, e => {
+  if(!S || S.over || $('#game').classList.contains('hidden')) return;
+  if(ev === 'copy' || ev === 'cut'){
+    if(e.target && e.target.closest && e.target.closest('dialog')) return;
+    const t = e.target, inp = t && t.selectionStart !== undefined && t.selectionStart !== t.selectionEnd;
+    if(!inp && !String(window.getSelection ? window.getSelection() : '')) return;
+  }
+  e.preventDefault(); cheat();
+}, true));
+$('#eq').addEventListener('beforeinput', e => { if(/^insertFrom(Paste|Drop|Yank)/.test(e.inputType)){ e.preventDefault(); cheat(); } });
+$('#eq').addEventListener('contextmenu', e => e.preventDefault());
 let surT;
 $('#sur').onclick = () => {
   const b = $('#sur'), label = '🏳 Surrender';
