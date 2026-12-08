@@ -211,6 +211,7 @@ code{background:#08171a;color:var(--chalk);border-radius:5px;padding:0 5px;font-
       <li>Digits: 6 7 8 9 boost power, 3 4 are neutral, 0 1 2 5 weaken it.</li>
       <li>Bonuses: decimals (+0.25 each), squares (+0.5) and cubes (+1), extra terms (+0.1 each), brackets (+0.25 each), mixing operators (+0.3), big numbers (+0.1 per digit past 4), and combos: switching spell type within 5 seconds (+0.1 per step).</li>
       <li>You can't add, multiply or divide with any whole number from -3 to 3 (that includes 0 and negatives like -2, but decimals like 2.5 are fine), so <code>2+9</code>, <code>3*7</code>, <code>8/2</code> and <code>9*-2</code> are out. Subtraction can still use small numbers, like <code>9-2</code>.</li>
+      <li>Repeated digits weaken a spell. The more of your digits are repeats, the weaker it gets (down to ×0.2 if they are all the same), so <code>17*5</code> beats <code>800000000*5</code>.</li>
       <li>Repeating: casting the same operation again and again in a row halves the spell each time (×0.5, then ×0.25, then ×0.125 and so on). Switching to a different operation resets it. You can never reuse an equation in the same duel, even with the numbers swapped (7+8 and 8+7 count as the same), so mix it up.</li>
       <li>Shields soak damage before health and stack up to 100. Spells need 1.2 seconds to recharge.</li>
       <li>Attacks are capped at 40 (shields 60) before gear and 60 (shields 90) after, or 78 against a belt weakness. On top of that, no single spell can ever deal more than 75% of the target's maximum health, so nobody is knocked out from full health by one spell.</li>
@@ -444,6 +445,7 @@ function cast(seat, raw, kind){
   const digs = A.nums.join('').replace(/\./g,'').split('');
   const wt = d => { const b = '6789'.includes(d) ? 1.4 : '0125'.includes(d) ? .7 : 1; return g.dig[0].includes(d) ? Math.max(b, 1.7) : g.dig[1].includes(d) ? Math.min(b, .5) : b; };
   const dig = digs.reduce((t,d) => t + wt(d), 0) / digs.length;
+  const varied = .2 + .8 * (new Set(digs).size / Math.min(digs.length, 10)); // repeated digits weaken a spell
   const dec = Math.min(1, .25 * A.nums.filter(n => n.includes('.')).length);
   const pw = .5 * A.sq + 1 * A.cu;
   const terms = Math.min(.6, .1 * Math.max(0, A.nums.length - 2));
@@ -454,12 +456,13 @@ function cast(seat, raw, kind){
   const same = h.filter(x => x.op === op).length;
   const stk = S.streak[seat], run = stk.op === op ? stk.n + 1 : 1, fat = Math.pow(.5, run - 1);
   const add = dec + pw + terms + par + mix + big + combo;
-  let power = Math.max(1, Math.min(kind === 'a' ? 40 : 60, Math.round(base * (1 + add) * dig * fat)));
+  let power = Math.max(1, Math.min(kind === 'a' ? 40 : 60, Math.round(base * (1 + add) * dig * fat * varied)));
   const hatM = g.hat.op === op ? g.hat.m : g.hat.dop === op ? g.hat.dm : 1, capeM = kind === 'a' ? g.atk : g.def;
   const shoeM = g.el.op === op && g.el.k === kind ? g.el.pen : 1;
   power = Math.max(1, Math.min(kind === 'a' ? 60 : 90, Math.round(power * hatM * capeM * shoeM)));
   const parts = ['Digits ×'+dig.toFixed(2)];
   [['Decimals',dec],['Powers',pw],['Terms',terms],['Brackets',par],['Mixed ops',mix],['Big numbers',big],['Combo',combo]].forEach(([n,x]) => { if(x) parts.push(n+' +'+x.toFixed(2)); });
+  if(varied < 1) parts.push('Repeated digits ×' + varied.toFixed(2));
   if(digs.some(d => g.dig[0].includes(d))) parts.push('Wand digits');
   if(hatM !== 1) parts.push('Hat ×' + hatM);
   if(capeM !== 1) parts.push('Cape ×' + capeM);
