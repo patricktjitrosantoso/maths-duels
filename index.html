@@ -121,6 +121,27 @@ code{background:#08171a;color:var(--chalk);border-radius:5px;padding:0 5px;font-
   #cd{flex:none;max-height:none}
   #pad{grid-auto-rows:44px;flex:none}
 }
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:4px 0 6px}
+.seg button{border:0;border-radius:0;background:transparent;padding:7px 18px}.seg button.on{background:linear-gradient(180deg,#8f72f5,#6a4fd6)}
+.teams{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0}
+.tm{background:rgba(0,0,0,.18);border:1px solid var(--line);border-radius:14px;padding:8px;min-height:80px}
+.tm h3{margin:0 0 6px;font-family:'Caveat Brush','Comic Sans MS',cursive;font-weight:400;font-size:1.25rem}.tm small{color:var(--dim);font-family:Nunito,sans-serif}
+.mem{display:flex;align-items:center;gap:6px;justify-content:center;flex-wrap:wrap;margin:5px 0}
+.mf svg{width:32px;height:48px;display:block}
+.mv{padding:2px 8px;font-size:.72rem;border-radius:8px}
+.empty{display:block;color:var(--dim);font-size:.8rem;margin:8px 0}
+#tS{margin:8px 0}
+.tcol{display:flex;flex-direction:column;gap:8px;min-width:0}
+.tcap{font-size:.7rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+.tcol.R .card{flex-direction:row-reverse;border-color:rgba(255,120,73,.45)}.tcol.R .av{transform:scaleX(-1)}
+.card.enemy{cursor:pointer}.card.tgt{box-shadow:0 0 0 2px var(--atk),0 0 18px rgba(255,120,73,.35)}
+.card.dead{filter:grayscale(1);opacity:.5}
+.n4 .pk{display:none}
+.cdgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.cdcol{display:flex;gap:6px;justify-content:space-around;flex-wrap:wrap}.cdcol.f svg{transform:scaleX(-1)}
+#tgtline{min-height:1.2em;font-size:.85rem;color:var(--atk);font-weight:800}
+#specmsg{padding:14px;color:var(--dim);font-weight:700}
+.spec #eq,.spec #msg,.spec #pad,.spec .casts,.spec #sur,.spec #tgtline{display:none}
+.kick{background:rgba(255,92,108,.16);border-color:rgba(255,92,108,.45)}
 </style>
 </head>
 <body>
@@ -156,10 +177,12 @@ code{background:#08171a;color:var(--chalk);border-radius:5px;padding:0 5px;font-
       <div id="menuMsg" role="status"></div>
       <div class="panel hidden" id="lobby">
         <h2>Lobby <span id="roomc"></span></h2>
-        <p class="sub">Change your look any time before the duel starts. Your rival sees it live. When the host presses Start, a 10 second countdown lets you both study each other's stats.</p>
-        <div class="lobrow"><div id="lob0" class="lob"></div><div id="lob1" class="lob f"></div></div>
+        <div id="modeRow" class="seg hidden"><button type="button" data-m="1">1 vs 1</button><button type="button" data-m="2">2 vs 2</button></div>
+        <p class="sub">Change your look any time before the match starts. Anyone who joins a full lobby watches as a spectator. When the host starts, a 10 second countdown lets everyone study the stats.</p>
+        <div class="teams"><div class="tm" id="t0"></div><div class="tm" id="t1"></div></div>
+        <div class="tm" id="tS"></div>
         <div id="lobMsg"></div>
-        <button id="start" class="primary hidden" disabled>Start duel</button>
+        <button id="start" class="primary hidden" disabled>Start match</button>
       </div>
       <div class="row"><button id="helpBtn" type="button">📖 How spells work</button></div>
     </section>
@@ -169,15 +192,14 @@ code{background:#08171a;color:var(--chalk);border-radius:5px;padding:0 5px;font-
 <div id="game" class="screen hidden">
   <div class="wrap">
     <section class="battle panel">
-      <div class="duelists">
-        <div class="card me" id="c0"><div class="av"></div><div class="in"><b class="nm"></b><div class="bar hp" title="Health"><i></i><em></em></div><div class="bar sh" title="Shield"><i></i><em></em></div><div class="stt"></div><div class="pk"></div></div></div>
-        <div class="card" id="c1"><div class="av"></div><div class="in"><b class="nm"></b><div class="bar hp" title="Health"><i></i><em></em></div><div class="bar sh" title="Shield"><i></i><em></em></div><div class="stt"></div><div class="pk"></div></div></div>
-      </div>
-      <div id="cd" class="hidden"><div id="cdn"></div><p class="sub" style="margin:.2em 0">Study each other's gear. Spells unlock when the countdown ends. Copying or pasting loses the match.</p><div class="lobrow"><div id="cd0" class="lob"></div><div id="cd1" class="lob f"></div></div></div>
+      <div class="duelists" id="duel"></div>
+      <div id="cd" class="hidden"><div id="cdn"></div><p class="sub" style="margin:.2em 0">Study the gear. Spells unlock when the countdown ends. Copying or pasting loses the match.</p><div class="cdgrid" id="cdg"></div></div>
       <div id="arena"><ul id="feed" aria-live="polite"></ul></div>
     </section>
     <section class="ctrl panel">
       <div class="top"><button id="helpG" class="ghost" type="button">📖 Rules</button><button id="sur" class="ghost danger" type="button">🏳 Surrender</button></div>
+      <div id="specmsg" class="hidden">👁 You're spectating. When the match ends everyone goes back to the lobby.</div>
+      <div id="tgtline"></div>
       <input id="eq" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="none" placeholder="6*7=42" aria-label="Equation and answer">
       <div id="msg" role="alert"></div>
       <div id="pad"></div>
@@ -186,7 +208,7 @@ code{background:#08171a;color:var(--chalk);border-radius:5px;padding:0 5px;font-
   </div>
 </div>
 
-<div id="end" class="hidden"><h2 id="endT"></h2><button id="again" class="primary">Back to menu</button></div>
+<div id="end" class="hidden"><h2 id="endT"></h2><p id="endSub" class="sub"></p><button id="again" class="primary">Back to lobby</button></div>
 
 <dialog id="help">
   <div class="dh"><h2>How spells work</h2><button id="helpX" type="button">Close</button></div>
@@ -212,10 +234,12 @@ code{background:#08171a;color:var(--chalk);border-radius:5px;padding:0 5px;font-
       <li>Bonuses: decimals (+0.25 each), squares (+0.5) and cubes (+1), extra terms (+0.1 each), brackets (+0.25 each), mixing operators (+0.3), big numbers (+0.1 per digit past 4), and combos: switching spell type within 5 seconds (+0.1 per step).</li>
       <li>You can't add, multiply or divide with any whole number from -3 to 3 (that includes 0 and negatives like -2, but decimals like 2.5 are fine), so <code>2+9</code>, <code>3*7</code>, <code>8/2</code> and <code>9*-2</code> are out. Subtraction can still use small numbers, like <code>9-2</code>.</li>
       <li>Repeated digits weaken a spell. The more of your digits are repeats, the weaker it gets (down to ×0.2 if they are all the same), so <code>17*5</code> beats <code>800000000*5</code>.</li>
-      <li>Copy and paste are blocked. Trying to copy, cut, paste or drag text into the equation box during a duel (including the countdown) disqualifies you and you lose the match immediately.</li>
+      <li>Copy and paste are blocked. Trying to copy, cut, paste or drag text into the equation box during a duel (including the countdown) disqualifies you and your team loses the match immediately.</li>
       <li>Repeating: casting the same operation again and again in a row halves the spell each time (×0.5, then ×0.25, then ×0.125 and so on). Switching to a different operation resets it. You can never reuse an equation in the same duel, even with the numbers swapped (7+8 and 8+7 count as the same), so mix it up.</li>
       <li>Shields soak damage before health and stack up to 100. Spells need 1.2 seconds to recharge.</li>
       <li>Attacks are capped at 40 (shields 60) before gear and 60 (shields 90) after, or 78 against a belt weakness. On top of that, no single spell can ever deal more than 75% of the target's maximum health, so nobody is knocked out from full health by one spell.</li>
+      <li><b>Lobbies:</b> the host picks 1 vs 1 or 2 vs 2 and can move anyone between Team A, Team B and the spectator seats. Anyone who joins a full lobby becomes a spectator. When a match ends for any reason (a win, a surrender or a disqualification) everyone returns to the lobby and the host can start a new match. The host can also remove anyone from the lobby with the ✕ button.</li>
+      <li><b>2 vs 2:</b> click an enemy card (or press ↑ ↓) to choose who your attacks hit. Shields always protect you. A knocked-out wizard watches while their partner fights on, and a team loses when both are down. Surrendering knocks out only you.</li>
       <li>Every duel starts with a 10 second countdown so you can study each other's health and gear. Spells unlock when it ends, and outfits can only be changed in the lobby before the host presses Start.</li>
       <li>Every wizard wears a hat, cape, wand, shoes and belt. Buffs ▲ and debuffs ▼ are listed together next to each wizard:
         <ul><li><b>Hats</b> buff one operation and most weaken another. The bigger the buff, the bigger the penalty. The top hat and chef hat have no penalty but a smaller buff.</li>
@@ -229,7 +253,7 @@ code{background:#08171a;color:var(--chalk);border-radius:5px;padding:0 5px;font-
         <li>❄ <b>Ice</b> (Flippers, divide attacks): the second hit freezes them for 2.5 seconds so they can't cast.</li>
         <li>🌪 <b>Air</b> (Curly wizard boots, add attacks): each hit adds 0.5 seconds to their recharge for 6 seconds, up to 4 times.</li>
         <li>🪨 <b>Earth</b> (Sturdy boots, square or cube shields): each cast adds a rock, up to 3. A rock stops a whole attack before your shield takes any damage.</li></ul></li>
-      <li>Keyboard: <b>Enter</b> casts an attack and <b>Tab</b> casts a shield. Use ² ³ keys or type ^2 and ^3.</li>
+      <li>Keyboard: <b>Enter</b> casts an attack and <b>Tab</b> casts a shield (in 2 vs 2, ↑ ↓ change your target). Use ² ³ keys or type ^2 and ^3.</li>
     </ul>
   </div>
 </dialog>
@@ -251,7 +275,8 @@ const NAMES = {
      mul:['Multiplicative Mirror','Product Protector','Times-Table Tower'],div:['Quotient Quilt','Fraction Fortress','Divide-and-Defend'],
      pow:['Exponent Aegis','Squared-Away Sanctum','Cubic Citadel']}
 };
-let S, role, me = 0, sb, ch, aiLevel = 1, joinTimer;
+let S, L, role, me = -1, target = -1, sb, ch, aiLevel = 1, joinTimer, retT, finished = false, doneMid = '', roomCode = '';
+const myId = Math.random().toString(36).slice(2, 10);
 
 // ---------- stick-figure looks ----------
 const HATS=[['No hat',()=>''],
@@ -311,18 +336,9 @@ function fig(l){
 }
 let LOOK; try{ LOOK = clean(JSON.parse(localStorage.getItem('mmdLook'))); }catch(e){ LOOK = clean(); }
 const nm = () => $('#name').value.trim() || 'Wizard';
-let roomCode = '';
 function setForm(){
   Object.keys(PARTS).forEach(k => $('#o-'+k).value = LOOK[k]);
   $('#o-c').value = LOOK.c; $('#o-o').value = LOOK.o;
-}
-function lookChanged(){
-  $('#prev').innerHTML = fig(LOOK) + '<ul class="perks">' + perkHtml(LOOK) + '</ul>';
-  try{ localStorage.setItem('mmdLook', JSON.stringify(LOOK)); }catch(e){}
-  if(ch && S && (role === 'host' || role === 'guest')){
-    S.looks[me] = {...LOOK}; S.names[me] = nm();
-    send({t:'look', seat:me, name:nm(), look:{...LOOK}}); drawLobby();
-  }
 }
 Object.keys(PARTS).forEach(k => {
   $('#o-'+k).innerHTML = PARTS[k].map((h,i) => i ? '<option value="'+i+'">'+h[0]+'</option>' : '').join('');
@@ -332,18 +348,49 @@ $('#o-c').oninput = e => { LOOK.c = e.target.value; lookChanged(); };
 $('#o-o').oninput = e => { LOOK.o = e.target.value; lookChanged(); };
 $('#rand').onclick = () => { LOOK = randLook(); setForm(); lookChanged(); };
 $('#name').addEventListener('input', lookChanged);
+function lookChanged(){
+  $('#prev').innerHTML = fig(LOOK) + '<ul class="perks">' + perkHtml(LOOK) + '</ul>';
+  try{ localStorage.setItem('mmdLook', JSON.stringify(LOOK)); }catch(e){}
+  if(L && (role === 'host' || role === 'guest')){
+    const m = L.members.find(x => x.id === myId);
+    if(m){ m.name = nm(); m.look = {...LOOK}; }
+    if(role === 'host') pushLobby(); else { send({t:'look', id:myId, name:nm(), look:{...LOOK}}); drawLobby(); }
+  }
+}
+// ---------- lobby: teams, spectators ----------
+const per = () => L.mode;                                  // players per team (1 or 2)
+const cnt = t => L.members.filter(m => m.team === t).length;
+function place(m){                                         // a free slot on the emptier team, otherwise spectate
+  const a = cnt(0), b = cnt(1), n = per();
+  m.team = (a < n && (a <= b || b >= n)) ? 0 : b < n ? 1 : -1;
+}
+function rebalance(){
+  [0,1].forEach(t => { let k = 0; L.members.forEach(m => { if(m.team === t && ++k > per()) m.team = -1; }); });
+  L.members.filter(m => m.team < 0).forEach(place);
+}
+function pushLobby(){ drawLobby(); if(role === 'host') send({t:'lobby', L}); }
 function drawLobby(){
-  [0,1].forEach(i => {
-    $('#lob'+i).innerHTML = (i === 1 && !S.joined) ? '<i>Waiting for a challenger…</i>'
-      : fig(S.looks[i]) + '<b>' + esc(S.names[i]) + (i === me ? ' (you)' : '') + '</b><ul class="perks">' + perkHtml(S.looks[i]) + '</ul>';
+  if(!L) return;
+  const host = role === 'host';
+  document.querySelectorAll('#modeRow button').forEach(b => b.classList.toggle('on', +b.dataset.m === L.mode));
+  $('#modeRow').classList.toggle('hidden', !host);
+  const row = m => '<div class="mem"><span class="mf">' + fig(m.look) + '</span><b>' + esc(m.name) + (m.id === myId ? ' (you)' : '') + (m.id === L.host ? ' 👑' : '') + '</b>'
+    + (host ? [[0,'→ A'],[1,'→ B'],[-1,'👁']].filter(([t]) => t !== m.team).map(([t,l]) => '<button class="mv" type="button" data-id="' + esc(m.id) + '" data-t="' + t + '"' + (t >= 0 && cnt(t) >= per() ? ' disabled' : '') + '>' + l + '</button>').join('') + (m.id !== myId ? '<button class="mv kick" type="button" data-kick="' + esc(m.id) + '" title="Kick from lobby">✕</button>' : '') : '') + '</div>';
+  [0,1].forEach(t => {
+    const ms = L.members.filter(m => m.team === t);
+    $('#t' + t).innerHTML = '<h3>Team ' + 'AB'[t] + ' <small>' + ms.length + '/' + per() + '</small></h3>' + ms.map(row).join('') + '<i class="empty">Open slot</i>'.repeat(Math.max(0, per() - ms.length));
   });
-  $('#lobMsg').textContent = role === 'host' ? (S.joined ? 'Ready when you are.' : '') : 'Waiting for the host to start…';
-  $('#start').disabled = !S.joined;
+  const sp = L.members.filter(m => m.team < 0);
+  $('#tS').innerHTML = '<h3>Spectators <small>' + sp.length + '</small></h3>' + (sp.map(row).join('') || '<i class="empty">Anyone who joins a full lobby watches from here</i>');
+  const ok = cnt(0) === cnt(1) && cnt(0) > 0, mine = L.members.find(m => m.id === myId);
+  $('#start').classList.toggle('hidden', !host); $('#start').disabled = !ok;
+  $('#lobMsg').textContent = host ? (ok ? 'Ready when you are.' : cnt(0) !== cnt(1) ? 'Both teams need the same number of players.' : 'Waiting for challengers…')
+    : mine && mine.team < 0 ? "You're a spectator and will watch the match." : 'Waiting for the host to start…';
 }
 function toLobby(){
+  $('#menu').classList.remove('hidden'); $('#game').classList.add('hidden');
   $('#modes').classList.add('hidden'); $('#menuMsg').textContent = '';
-  $('#lobby').classList.remove('hidden'); $('#start').classList.toggle('hidden', role !== 'host');
-  $('#roomc').textContent = 'room ' + roomCode; drawLobby();
+  $('#lobby').classList.remove('hidden'); $('#roomc').textContent = '· room ' + roomCode; drawLobby();
 }
 
 // ---------- spell engine ----------
@@ -396,7 +443,8 @@ const EL = {fire:['🔥 Fire'], poison:['☠ Poison'], ice:['❄ Ice'], air:['�
 const ns = () => ({burn:0, bd:0, pn:0, pu:0, pd:0, cn:0, cu:0, stun:0, sn:0, su:0, rock:0});
 const G = l => { const h = HAT_FX[l.hat], c = CAPE_FX[l.cape], s = SHOE_FX[l.shoes], b = BELT_FX[l.belt];
   return {hat:{op:h[0], m:h[1], dop:h[2], dm:h[3]}, atk:c[0], def:c[1], hp:c[2], dig:WAND_FX[l.wand], el:{n:s[0], op:s[1], k:s[2], pen:s[3]}, col:b[0], bw:b[2], br:b[3]}; };
-const initHp = () => { S.max = [0,1].map(i => 100 + G(S.looks[i]).hp); S.hp = S.max.slice(); };
+const initHp = () => { S.max = S.looks.map(l => 100 + G(l).hp); S.hp = S.max.slice(); };
+
 const stPub = i => { const t = S.st[i], n = Date.now();
   return {b:t.burn > n ? Math.ceil((t.burn - n)/1000) : 0, p:t.pu > n ? t.pn : 0, i:t.cu > n ? t.cn : 0,
     f:t.stun > n ? Math.ceil((t.stun - n)/1000) : 0, a:t.su > n ? t.sn : 0, r:t.rock}; };
@@ -426,8 +474,9 @@ function status(n, t, p, now){
   return '';
 }
 
-function cast(seat, raw, kind){
+function cast(seat, raw, kind, tgtSeat){
   if(S.over) return {ok:false,msg:''};
+  if(S.hp[seat] <= 0) return {ok:false, msg:"You're knocked out."};
   if(S.cd > 0) return {ok:false, msg:'The duel starts in ' + S.cd + '…'};
   const now = Date.now(), mine = S.st[seat], g = G(S.looks[seat]);
   if(mine.stun > now) return {ok:false, msg:'Frozen! You can cast again in ' + Math.ceil((mine.stun - now)/1000) + 's'};
@@ -435,6 +484,11 @@ function cast(seat, raw, kind){
   if(now - (S.last[seat] || 0) < 1200 + 500 * slow) return {ok:false, msg: slow ? 'Slowed by air magic…' : 'Your spell is still charging…'};
   const A = analyze(raw);
   if(A.err) return {ok:false,msg:A.err};
+  let o = seat;
+  if(kind === 'a'){
+    o = (tgtSeat >= 0 && S.team[tgtSeat] !== S.team[seat] && S.hp[tgtSeat] > 0) ? tgtSeat : S.hp.findIndex((hp, i) => hp > 0 && S.team[i] !== S.team[seat]);
+    if(o < 0) return {ok:false, msg:'No one left to attack.'};
+  }
   const key = canon(A.e);
   if(S.used[seat].includes(key)) return {ok:false, msg:'You already used that equation this battle. Think of a new one!'};
   const op = A.div?'div':A.mul?'mul':A.pw?'pow':A.minus?'sub':'add';
@@ -470,7 +524,7 @@ function cast(seat, raw, kind){
   if(shoeM !== 1) parts.push('Shoes ×' + shoeM);
   if(fat < 1) parts.push('Repeat ×' + fat);
   h.push({op, e:A.e, t:now}); S.last[seat] = now; S.used[seat].push(key); S.streak[seat] = {op, n:run};
-  const o = 1 - seat, tgt = S.st[o]; let blocked = 0, fx = '';
+  const tgt = S.st[o]; let blocked = 0, fx = '';
   if(kind === 'a'){ const v = G(S.looks[o]); if(v.bw === op){ power = Math.round(power * 1.3); parts.push('Weak spot ×1.3'); } else if(v.br === op){ power = Math.max(1, Math.round(power * .8)); parts.push('Resisted ×0.8'); } }
   if(kind === 'a'){ const lim = Math.floor(S.max[o] * .75); if(power > lim){ power = lim; parts.push('Damage limit'); } }
   if(kind === 'a'){
@@ -483,22 +537,36 @@ function cast(seat, raw, kind){
     S.sh[seat] = Math.min(100, S.sh[seat] + power);
     if(g.el && g.el.k === 'd' && g.el.op === op){ mine.rock = Math.min(3, mine.rock + 1); fx = '🪨 Rocks ready: ' + mine.rock; }
   }
-  if(S.hp[o] <= 0){ S.over = true; S.win = seat; }
-  return {ok:true, evt:{seat, kind, name:pick(NAMES[kind][op]), power, blocked, parts, eq:A.e, fx, col:g.col}};
+  return {ok:true, evt:{seat, tgt:o, kind, name:pick(NAMES[kind][op]), power, blocked, parts, eq:A.e, fx, col:g.col}};
+}
+function checkEnd(why, seat){
+  if(S.over) return true;
+  const a = [0,1].map(t => S.hp.some((h, i) => S.team[i] === t && h > 0));
+  if(a[0] && a[1]) return false;
+  S.over = true; S.winTeam = a[0] ? 0 : a[1] ? 1 : -1; S.end = {why:why || 'ko', seat:seat === undefined ? -1 : seat};
+  return true;
 }
 let tickTimer;
 function tick(){
   if(!S || S.over) return;
   const now = Date.now();
-  [0,1].forEach(i => { const t = S.st[i]; let d = 0;
+  S.hp.forEach((hp, i) => {
+    if(hp <= 0) return;
+    const t = S.st[i]; let d = 0;
     if(t.burn > now){ const v = G(S.looks[i]); d += Math.round(t.bd * (v.bw === 'fire' ? 1.3 : v.br === 'fire' ? .8 : 1)); }
     if(t.pu > now) d += t.pn * t.pd; else t.pn = 0;
-    if(d > 0){ const b = Math.min(S.sh[i], d); S.sh[i] -= b; S.hp[i] -= d - b; if(S.hp[i] <= 0 && !S.over){ S.over = true; S.win = 1 - i; } }
+    if(d > 0){ const b = Math.min(S.sh[i], d); S.sh[i] -= b; S.hp[i] -= d - b; }
   });
-  render(); if(role === 'host') send({t:'state', S:pub(), evt:null}); if(S.over) finish();
+  checkEnd(); render(); if(role === 'host') send({t:'state', S:pub(), evt:null}); if(S.over) finish();
 }
-const pub = () => ({hp:S.hp, sh:S.sh, names:S.names, looks:S.looks, max:S.max, stp:[stPub(0), stPub(1)], over:S.over, win:S.win, cd:S.cd, sur:S.sur, cheat:S.cheat});
-const fresh = () => ({hp:[100,100], sh:[0,0], names:[$('#name').value.trim() || 'Wizard','Computer'], looks:[{...LOOK}, randLook()], used:[[],[]], streak:[{op:'',n:0},{op:'',n:0}], st:[ns(),ns()], max:[100,100], hist:[[],[]], combo:[0,0], last:[0,0], over:false, win:null, cd:0, sur:null, cheat:null});
+const pub = () => ({mid:S.mid, n:S.n, ids:S.ids, names:S.names, looks:S.looks, team:S.team, hp:S.hp, max:S.max, sh:S.sh,
+  stp:S.ids.map((_, i) => stPub(i)), over:S.over, winTeam:S.winTeam, end:S.end, cd:S.cd});
+function fresh(P){
+  const z = f => P.map(f);
+  return {mid:Math.random().toString(36).slice(2, 8), n:P.length, ids:z(p => p.id), names:z(p => p.name), looks:z(p => p.look), team:z(p => p.team),
+    hp:z(() => 100), max:z(() => 100), sh:z(() => 0), st:z(() => ns()), used:z(() => []), streak:z(() => ({op:'', n:0})),
+    hist:z(() => []), combo:z(() => 0), last:z(() => 0), over:false, winTeam:null, end:null, cd:0};
+}
 
 const CD = 10; let cdTimer;
 function runCd(){
@@ -516,78 +584,126 @@ function flash(t){
 }
 
 // ---------- UI ----------
+const myTeam = () => me >= 0 ? S.team[me] : 0;
+const enemies = () => S.ids.map((_, i) => i).filter(i => S.team[i] !== myTeam());
+function ensureTarget(){
+  if(me < 0) return;
+  const alive = enemies().filter(i => S.hp[i] > 0);
+  if(!alive.includes(target)) target = alive.length ? alive[0] : -1;
+}
+function cycleTarget(d){
+  const alive = enemies().filter(i => S.hp[i] > 0);
+  if(alive.length < 2) return;
+  target = alive[(alive.indexOf(target) + d + alive.length) % alive.length]; render();
+}
 function render(){
-  [0,1].forEach(i => {
-    const s = i ? 1 - me : me, c = $('#c'+i), sp = role === 'guest' ? S.stp[s] : stPub(s);
-    c.querySelector('.nm').textContent = S.names[s] + (i ? '' : ' (you)');
-    const hp = Math.max(0, Math.ceil(S.hp[s])), sh = Math.ceil(S.sh[s]);
-    c.querySelector('.hp i').style.width = Math.min(100, hp / S.max[s] * 100) + '%'; c.querySelector('.hp em').textContent = hp + ' HP';
+  ensureTarget();
+  document.querySelectorAll('.card[data-s]').forEach(c => {
+    const i = +c.dataset.s, sp = S.st ? stPub(i) : S.stp[i];
+    c.classList.toggle('dead', S.hp[i] <= 0); c.classList.toggle('tgt', me >= 0 && S.n > 2 && i === target);
+    c.querySelector('.nm').textContent = S.names[i] + (i === me ? ' (you)' : '');
+    const hp = Math.max(0, Math.ceil(S.hp[i])), sh = Math.ceil(S.sh[i]);
+    c.querySelector('.hp i').style.width = Math.min(100, hp / S.max[i] * 100) + '%'; c.querySelector('.hp em').textContent = hp + ' HP';
     c.querySelector('.sh i').style.width = Math.min(100, sh) + '%'; c.querySelector('.sh em').textContent = sh ? sh + ' shield' : '';
     const ch = [[sp.b, '🔥 ' + sp.b + 's', 'Burning'], [sp.p, '☠ ×' + sp.p, 'Poison stacks'], [sp.i, '❄ ×' + sp.i, 'Chill'],
       [sp.f, '🧊 FROZEN ' + sp.f + 's', 'Frozen'], [sp.a, '🌪 ×' + sp.a, 'Slowed'], [sp.r, '🪨 ×' + sp.r, 'Rocks']];
     c.querySelector('.stt').innerHTML = ch.filter(x => x[0]).map(x => '<span title="'+x[2]+'">'+x[1]+'</span>').join('');
   });
+  $('#tgtline').textContent = (me >= 0 && S.n > 2 && target >= 0) ? '🎯 Target: ' + S.names[target] + '  (click an enemy or press ↑ ↓)' : '';
   const cd = S.cd | 0;
   $('#cd').classList.toggle('hidden', cd <= 0); $('#arena').classList.toggle('hidden', cd > 0);
   if(cd > 0) $('#cdn').textContent = cd;
+  if(me >= 0 && S.hp[me] <= 0 && !S.over) say("You're knocked out. Cheer on your team!");
 }
 function show(ev){
-  const slot = ev.seat === me ? 0 : 1, who = slot ? S.names[ev.seat] : 'You';
+  const feed = $('#feed'), trim = () => { while(feed.children.length > 14) feed.lastChild.remove(); };
+  if(ev.kind === 'n'){
+    const n = document.createElement('li'); n.innerHTML = '<span class="sp">' + esc(ev.text) + '</span>'; feed.prepend(n); trim(); return;
+  }
+  const left = S.team[ev.seat] === myTeam(), who = ev.seat === me ? 'You' : S.names[ev.seat];
   const col = /^#[0-9a-f]{6}$/i.test(ev.col) ? ev.col : (ev.kind === 'a' ? '#ff7849' : '#7cc4ff');
   const li = document.createElement('li');
-  li.innerHTML = '<span class="'+(ev.kind==='a'?'a':'d')+'">'+esc(who)+'</span> cast <span class="sp" style="color:'+col+'">'+esc(ev.name)+'</span> ('+esc(ev.eq)+') '
-    + (ev.kind==='a' ? 'for <b>'+ev.power+'</b>'+(ev.blocked ? ' ('+Math.ceil(ev.blocked)+' blocked)' : '') : 'shield <b>+'+ev.power+'</b>')
-    + '<br>' + ev.parts.map(p => '<span class="chip">'+esc(p)+'</span>').join('') + (ev.fx ? '<br><b>'+esc(ev.fx)+'</b>' : '');
-  $('#feed').prepend(li);
-  while($('#feed').children.length > 14) $('#feed').lastChild.remove();
+  li.innerHTML = '<span class="' + (ev.kind === 'a' ? 'a' : 'd') + '">' + esc(who) + '</span> cast <span class="sp" style="color:' + col + '">' + esc(ev.name) + '</span> (' + esc(ev.eq) + ') '
+    + (ev.kind === 'a' ? 'on <b>' + esc(S.names[ev.tgt]) + '</b> for <b>' + ev.power + '</b>' + (ev.blocked ? ' (' + Math.ceil(ev.blocked) + ' blocked)' : '') : 'shield <b>+' + ev.power + '</b>')
+    + '<br>' + ev.parts.map(p => '<span class="chip">' + esc(p) + '</span>').join('') + (ev.fx ? '<br><b>' + esc(ev.fx) + '</b>' : '');
+  feed.prepend(li); trim();
   const fx = document.createElement('span');
-  fx.className = 'fx ' + (slot ? 'r' : 'l'); fx.style.color = col; fx.style.textShadow = '0 0 10px ' + col;
+  fx.className = 'fx ' + (left ? 'l' : 'r'); fx.style.color = col; fx.style.textShadow = '0 0 10px ' + col;
   const anim = (sel, cls) => { const e = $(sel); if(e){ e.classList.remove(cls); void e.getBoundingClientRect(); e.classList.add(cls); } };
-  anim('#c'+slot+' .av svg', 'zap'); if(ev.kind === 'a') anim('#c'+(1-slot)+' .av svg', 'hit');
+  anim('.card[data-s="' + ev.seat + '"] .av svg', 'zap'); if(ev.kind === 'a') anim('.card[data-s="' + ev.tgt + '"] .av svg', 'hit');
   fx.textContent = ev.name + '!'; $('#arena').appendChild(fx);
-  if(ev.kind === 'a'){ const orb = document.createElement('span'); orb.className = 'orb ' + (slot ? 'rl' : 'lr'); orb.style.color = col; $('#arena').appendChild(orb); setTimeout(() => orb.remove(), 800); } setTimeout(() => fx.remove(), 1900);
+  if(ev.kind === 'a'){ const orb = document.createElement('span'); orb.className = 'orb ' + (left ? 'lr' : 'rl'); orb.style.color = col; $('#arena').appendChild(orb); setTimeout(() => orb.remove(), 800); }
+  setTimeout(() => fx.remove(), 1900);
 }
+
 const esc = t => String(t).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const say = t => { $('#msg').textContent = t; };
 
 function begin(){
+  clearTimeout(retT); finished = false; $('#end').classList.add('hidden');
   $('#menu').classList.add('hidden'); $('#game').classList.remove('hidden');
-  $('#feed').innerHTML = ''; say(''); [0,1].forEach(i => $('#c'+i+' .av').innerHTML = fig(S.looks[i ? 1 - me : me])); [0,1].forEach(i => $('#c'+i+' .pk').innerHTML = perks(S.looks[i ? 1 - me : me]).map(([k,t]) => '<span class="chip '+k+'">'+t+'</span>').join(''));
-  render(); $('#eq').focus();
-  [0,1].forEach(i => { const sd = i ? 1 - me : me;
-    $('#cd'+i).innerHTML = fig(S.looks[sd]) + '<b>' + esc(S.names[sd]) + (i ? '' : ' (you)') + '</b><div class="cdp">❤ ' + S.max[sd] + ' HP</div><ul class="perks">' + perkHtml(S.looks[sd]) + '</ul>'; });
+  $('#game').classList.toggle('spec', me < 0); $('#specmsg').classList.toggle('hidden', me >= 0); $('#game').classList.toggle('n4', S.n > 2);
+  const mt = myTeam(), seats = S.ids.map((_, i) => i);
+  const mine = seats.filter(i => S.team[i] === mt).sort((a, b) => (b === me) - (a === me)), foes = seats.filter(i => S.team[i] !== mt);
+  const bars = '<div class="bar hp" title="Health"><i></i><em></em></div><div class="bar sh" title="Shield"><i></i><em></em></div>';
+  const card = (i, enemy) => '<div class="card' + (i === me ? ' me' : '') + (enemy ? ' enemy' : '') + '" data-s="' + i + '"><div class="av">' + fig(S.looks[i]) + '</div><div class="in"><b class="nm"></b>' + bars
+    + '<div class="stt"></div><div class="pk">' + perks(S.looks[i]).map(([k,t]) => '<span class="chip ' + k + '">' + t + '</span>').join('') + '</div></div></div>';
+  const col = (list, side, enemy, cap) => '<div class="tcol ' + side + '"><div class="tcap">' + cap + '</div>' + list.map(i => card(i, enemy)).join('') + '</div>';
+  $('#duel').innerHTML = col(mine, 'L', false, me >= 0 ? 'Your team' : 'Team A') + col(foes, 'R', true, me >= 0 ? 'Enemies' : 'Team B');
+  document.querySelectorAll('#duel .card.enemy').forEach(c => c.onclick = () => { const i = +c.dataset.s; if(me >= 0 && S.hp[i] > 0){ target = i; render(); } });
+  const blk = i => '<div class="lob"><div>' + fig(S.looks[i]) + '</div><b>' + esc(S.names[i]) + (i === me ? ' (you)' : '') + '</b><div class="cdp">❤ ' + S.max[i] + ' HP</div><ul class="perks">' + perkHtml(S.looks[i]) + '</ul></div>';
+  $('#cdg').innerHTML = '<div class="cdcol">' + mine.map(blk).join('') + '</div><div class="cdcol f">' + foes.map(blk).join('') + '</div>';
+  $('#feed').innerHTML = ''; say(''); target = -1; render(); if(me >= 0) $('#eq').focus();
 }
-function finish(){ clearInterval(tickTimer); clearInterval(cdTimer);
-  $('#endT').textContent = S.cheat != null ? (S.cheat === me ? 'Disqualified for copying or pasting' : S.names[S.cheat] + ' was disqualified for copying or pasting. You win!') : S.sur != null ? (S.sur === me ? 'You surrendered' : S.names[S.sur] + ' surrendered. You win!') : S.win === me ? 'You win!' : S.names[S.win] + ' wins!';
+function finish(){
+  if(finished) return; finished = true; doneMid = S.mid;
+  clearInterval(tickTimer); clearInterval(cdTimer);
+  const wt = S.winTeam, mt = me >= 0 ? S.team[me] : -1, e = S.end || {}, nameOf = i => S.names[i];
+  const side = t => S.n === 2 ? nameOf(S.team.indexOf(t)) + ' wins!' : 'Team ' + 'AB'[t] + ' wins!';
+  $('#endT').textContent = wt < 0 ? 'Draw!' : (e.why === 'cheat' && e.seat === me) ? 'Disqualified for copying or pasting' : mt === wt ? (S.n === 2 ? 'You win!' : 'Your team wins!') : side(wt);
+  $('#endSub').textContent = e.why === 'surrender' ? nameOf(e.seat) + ' surrendered.' : e.why === 'cheat' ? (e.seat === me ? 'Copying or pasting loses the match.' : nameOf(e.seat) + ' was disqualified for copying or pasting.') : '';
+  $('#again').textContent = role === 'local' ? 'Back to menu' : 'Back to lobby';
   $('#end').classList.remove('hidden');
+  if(role === 'host') send({t:'lobby', L});
+  if(role !== 'local') retT = setTimeout(backToLobby, 7000);
+}
+function backToLobby(){
+  clearTimeout(retT); clearInterval(tickTimer); clearInterval(cdTimer);
+  $('#end').classList.add('hidden');
+  if(role === 'local'){ location.reload(); return; }
+  S = null; me = -1; target = -1; toLobby();
 }
 
 // ---------- casting flow ----------
-function handle(seat, raw, kind){
-  const r = cast(seat, raw, kind);
+function handle(seat, raw, kind, tgt){
+  const r = cast(seat, raw, kind, tgt);
   if(!r.ok){
-    if(seat === me) say(r.msg); else if(role === 'host') send({t:'err', seat, msg:r.msg});
+    if(seat === me) say(r.msg); else if(role === 'host') send({t:'err', id:S.ids[seat], msg:r.msg});
     return;
   }
   if(seat === me){ $('#eq').value = ''; say(''); }
+  checkEnd();
   show(r.evt); render();
   if(role === 'host') send({t:'state', S:pub(), evt:r.evt});
   if(S.over) finish();
 }
 function doCast(kind){
-  if(S.cd > 0) return say('The duel starts in ' + S.cd + '…');
-  const raw = $('#eq').value;
+  if(!S || S.over || me < 0) return;
+  if(S.cd > 0) return say('The match starts in ' + S.cd + '…');
+  const raw = $('#eq').value; ensureTarget();
   if(role === 'guest'){
     const A = analyze(raw); if(A.err) return say(A.err);
-    send({t:'cast', eq:raw, kind}); $('#eq').value = ''; say('');
-  } else handle(me, raw, kind);
+    send({t:'cast', id:myId, eq:raw, kind, tgt:target}); $('#eq').value = ''; say('');
+  } else handle(me, raw, kind, target);
 }
+
 $('#atk').onclick = () => doCast('a');
 $('#def').onclick = () => doCast('d');
 document.addEventListener('keydown', e => {
-  if($('#game').classList.contains('hidden') || !S || S.over || $('#help').open) return;
+  if($('#game').classList.contains('hidden') || !S || S.over || me < 0 || $('#help').open) return;
   if(e.key === 'Tab'){ e.preventDefault(); doCast('d'); }
   else if(e.key === 'Enter' && e.target.tagName !== 'BUTTON'){ e.preventDefault(); doCast('a'); }
+  else if((e.key === 'ArrowUp' || e.key === 'ArrowDown') && S.n > 2){ e.preventDefault(); cycleTarget(e.key === 'ArrowDown' ? 1 : -1); }
 });
 
 const KEYS = ['7','8','9','÷','4','5','6','×','1','2','3','−','0','.','=','+','(',')','²','³'];
@@ -598,17 +714,18 @@ KEYS.concat(['C','⌫']).forEach(k => {
   $('#pad').appendChild(b);
 });
 
-// ---------- computer opponent ----------
 const AI = [[4500,7000],[2800,4500],[1800,3000]];
+// ---------- computer opponent ----------
 function aiLoop(){
-  const [lo,hi] = AI[aiLevel];
+  const [lo, hi] = AI[aiLevel];
   setTimeout(() => {
-    if(S.over) return;
+    if(!S || S.over) return;
     const kind = S.sh[1] < 12 && S.hp[1] < 65 && Math.random() < .6 ? 'd' : 'a';
     let eq = genEq(); for(let n = 0; n < 12 && (analyze(eq).err || S.used[1].includes(canon(eq.split('=')[0]))); n++) eq = genEq();
-    handle(1, eq, kind); aiLoop();
+    handle(1, eq, kind, 0); aiLoop();
   }, lo + Math.random() * (hi - lo));
 }
+
 function genEq(){
   const pool = ['0125346','3467819','6789'][aiLevel], hard = aiLevel > 0;
   const num = l => { let s; do { s = ''; for(let i=0;i<l;i++) s += pick(pool); s = s.replace(/^0+(?=\d)/,'') || '6'; } while(+s <= 3); return s; };
@@ -622,8 +739,7 @@ function genEq(){
   return e + '=' + Math.round(v * 100) / 100;
 }
 
-// ---------- multiplayer (Supabase Realtime broadcast) ----------
-function send(p){ ch.send({type:'broadcast', event:'m', payload:p}); }
+function send(p){ if(ch) ch.send({type:'broadcast', event:'m', payload:p}); }
 function connect(code, ready){
   if(!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase){ $('#menuMsg').textContent = 'Add your Supabase URL and anon key at the top of the script first.'; return; }
   sb = sb || supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
@@ -633,71 +749,131 @@ function connect(code, ready){
 }
 function onMsg(m){
   if(role === 'host'){
+    const live = S && !S.over;
     if(m.t === 'join'){
-      S.joined = true; S.names[1] = String(m.name).slice(0,14) || 'Rival'; S.looks[1] = clean(m.look);
-      if(S.started) send({t:'state', S:pub(), evt:null});
-      else { send({t:'lobby', S:{names:S.names, looks:S.looks}}); drawLobby(); }
-    } else if(m.t === 'look' && m.seat === 1 && !S.started){
-      S.names[1] = String(m.name).slice(0,14) || 'Rival'; S.looks[1] = clean(m.look); drawLobby();
-    } else if(m.t === 'cheat' && !S.over){ S.over = true; S.sur = 1; S.cheat = 1; S.win = 0; render(); send({t:'state', S:pub(), evt:null}); finish();
-    } else if(m.t === 'surrender' && !S.over){ S.over = true; S.sur = 1; S.win = 0; render(); send({t:'state', S:pub(), evt:null}); finish();
-    } else if(m.t === 'cast') handle(1, String(m.eq).slice(0,80), m.kind === 'd' ? 'd' : 'a');
+      if(banned.has(m.id)){ send({t:'kick', id:m.id}); return; }
+      let mem = L.members.find(x => x.id === m.id);
+      if(!mem){ mem = {id:String(m.id).slice(0, 12), name:'', look:clean(m.look), team:-1}; L.members.push(mem); if(live) mem.team = -1; else place(mem); }
+      mem.name = String(m.name).slice(0, 14) || 'Wizard'; mem.look = clean(m.look);
+      pushLobby(); if(live) send({t:'state', S:pub(), evt:null});
+    } else if(m.t === 'look'){
+      const mem = L.members.find(x => x.id === m.id);
+      if(mem){ mem.name = String(m.name).slice(0, 14) || 'Wizard'; mem.look = clean(m.look); pushLobby(); }
+    } else if(m.t === 'leave'){
+      const i = L.members.findIndex(x => x.id === m.id); if(i >= 0) L.members.splice(i, 1);
+      if(live){ const seat = S.ids.indexOf(m.id); if(seat >= 0) knock(seat, 'surrender'); }
+      pushLobby();
+    } else if(live){
+      const seat = S.ids.indexOf(m.id); if(seat < 0) return;
+      if(m.t === 'cast') handle(seat, String(m.eq).slice(0, 80), m.kind === 'd' ? 'd' : 'a', +m.tgt);
+      else if(m.t === 'surrender') knock(seat, 'surrender');
+      else if(m.t === 'cheat') cheatSeat(seat);
+    }
   } else if(role === 'guest'){
+    if(m.t === 'kick' && m.id === myId){ leaveRoom('The host removed you from the room.'); return; }
     if(m.t === 'lobby'){
-      clearInterval(joinTimer); S = Object.assign(S || {}, m.S); S.looks = S.looks.map(clean); S.joined = true; toLobby();
-    } else if(m.t === 'look' && m.seat === 0 && $('#game').classList.contains('hidden')){
-      S.names[0] = String(m.name).slice(0,14) || 'Host'; S.looks[0] = clean(m.look); drawLobby();
+      clearInterval(joinTimer); L = m.L; L.members.forEach(x => x.look = clean(x.look));
+      if($('#game').classList.contains('hidden') && !(S && !S.over)) toLobby(); else drawLobby();
     } else if(m.t === 'state'){
+      const P = m.S; if(P.mid === doneMid) return;
       clearInterval(joinTimer);
-      const first = $('#game').classList.contains('hidden'), was = S && S.cd > 0;
-      S = Object.assign(S || {}, m.S); S.looks = S.looks.map(clean);
-      if(first) begin();
+      const isNew = !S || S.mid !== P.mid, was = !isNew && S.cd > 0;
+      S = P; S.looks = S.looks.map(clean); me = S.ids.indexOf(myId);
+      if(isNew) begin();
       if(m.evt) show(m.evt);
       render(); if(was && !(S.cd > 0)) flash('Fight!'); if(S.over) finish();
-    } else if(m.t === 'err' && m.seat === me) say(m.msg);
+    } else if(m.t === 'err' && m.id === myId) say(m.msg);
   }
 }
 
 // ---------- menu ----------
-$('#vsAI').onclick = () => { role = 'local'; me = 0; aiLevel = +$('#diff').value; S = fresh(); S.names[1] = ['Apprentice Bot','Mage Bot','Archmage Bot'][aiLevel]; initHp(); S.cd = CD; begin(); runCd(); };
+$('#vsAI').onclick = () => {
+  role = 'local'; L = null; aiLevel = +$('#diff').value;
+  S = fresh([{id:myId, name:nm(), look:{...LOOK}, team:0}, {id:'bot', name:['Apprentice Bot','Mage Bot','Archmage Bot'][aiLevel], look:randLook(), team:1}]);
+  me = 0; initHp(); S.cd = CD; begin(); runCd();
+};
 $('#host').onclick = () => {
-  role = 'host'; me = 0; S = fresh(); S.names[1] = 'Rival';
+  role = 'host'; S = null; banned.clear();
   roomCode = Array.from({length:4}, () => pick('ABCDEFGHJKLMNPQRSTUVWXYZ')).join('');
+  L = {mode:1, host:myId, members:[{id:myId, name:nm(), look:{...LOOK}, team:0}]};
   connect(roomCode, toLobby);
 };
 $('#join').onclick = () => {
   const code = $('#code').value.trim().toUpperCase();
   if(code.length !== 4) return $('#menuMsg').textContent = 'Enter the 4-letter room code.';
-  role = 'guest'; me = 1; roomCode = code;
-  S = {names:['Host', nm()], looks:[randLook(), {...LOOK}], hp:[100,100], sh:[0,0], over:false};
+  role = 'guest'; roomCode = code; L = null; S = null;
   connect(code, () => {
     $('#menuMsg').textContent = 'Joining room ' + code + '…';
-    const j = () => send({t:'join', name:nm(), look:{...LOOK}});
+    const j = () => send({t:'join', id:myId, name:nm(), look:{...LOOK}});
     j(); joinTimer = setInterval(j, 2000);
   });
 };
-$('#start').onclick = () => { if(!S.joined) return; S.started = true; initHp(); S.cd = CD; send({t:'state', S:pub(), evt:null}); begin(); runCd(); };
-setForm(); lookChanged();
-$('#again').onclick = () => location.reload();
+$('#modeRow').onclick = e => {
+  const b = e.target.closest('[data-m]');
+  if(b && role === 'host'){ L.mode = +b.dataset.m; rebalance(); pushLobby(); }
+};
+$('#lobby').onclick = e => {
+  const k = e.target.closest('[data-kick]');
+  if(k && role === 'host'){ kick(k.dataset.kick); return; }
+  const b = e.target.closest('.mv');
+  if(!b || role !== 'host') return;
+  const m = L.members.find(x => x.id === b.dataset.id), t = +b.dataset.t;
+  if(m && (t < 0 || cnt(t) < per())){ m.team = t; pushLobby(); }
+};
+const banned = new Set();
+function kick(id){
+  if(role !== 'host' || !L || id === myId) return;
+  L.members = L.members.filter(x => x.id !== id); banned.add(id);
+  if(S && !S.over){ const seat = S.ids.indexOf(id); if(seat >= 0) knock(seat, 'surrender'); }
+  send({t:'kick', id}); pushLobby();
+}
+function leaveRoom(msg){
+  clearInterval(joinTimer); clearTimeout(retT); clearInterval(tickTimer); clearInterval(cdTimer);
+  try{ if(ch && sb) sb.removeChannel(ch); }catch(e){}
+  ch = null; role = null; L = null; S = null; me = -1; target = -1;
+  $('#end').classList.add('hidden'); $('#game').classList.add('hidden'); $('#menu').classList.remove('hidden');
+  $('#lobby').classList.add('hidden'); $('#modes').classList.remove('hidden'); $('#menuMsg').textContent = msg;
+}
+function startMatch(){
+  if(role !== 'host' || !L || cnt(0) !== cnt(1) || !cnt(0)) return;
+  const P = [0,1].flatMap(t => L.members.filter(m => m.team === t)).map(m => ({id:m.id, name:m.name, look:clean(m.look), team:m.team}));
+  S = fresh(P); initHp(); S.cd = CD; me = S.ids.indexOf(myId);
+  send({t:'state', S:pub(), evt:null}); begin(); runCd();
+}
+$('#start').onclick = startMatch;
+window.addEventListener('pagehide', () => { if(ch && role && role !== 'local') send({t:'leave', id:myId}); });
+$('#again').onclick = backToLobby;
 $('#helpBtn').onclick = $('#helpG').onclick = () => $('#help').showModal();
 $('#helpX').onclick = () => $('#help').close();
+
+// surrender knocks the player out (the match ends when a whole team is out); cheating loses the match for the team
+function knock(seat, why){
+  if(!S || S.over || S.hp[seat] <= 0) return;
+  S.hp[seat] = 0; S.sh[seat] = 0;
+  const evt = {kind:'n', text:S.names[seat] + (why === 'surrender' ? ' surrendered' : ' is out')};
+  checkEnd(why, seat); show(evt); render();
+  if(role === 'host') send({t:'state', S:pub(), evt});
+  if(S.over) finish();
+}
 function surrender(){
+  if(!S || S.over || me < 0) return;
+  if(role === 'guest'){ send({t:'surrender', id:myId}); return; }
+  knock(me, 'surrender');
+}
+function cheatSeat(seat){
   if(!S || S.over) return;
-  if(role === 'guest'){ send({t:'surrender'}); return; }
-  S.over = true; S.sur = me; S.win = 1 - me; render();
+  S.over = true; S.winTeam = 1 - S.team[seat]; S.end = {why:'cheat', seat}; render();
   if(role === 'host') send({t:'state', S:pub(), evt:null});
   finish();
 }
 function cheat(){
-  if(!S || S.over || $('#game').classList.contains('hidden')) return;
-  if(role === 'guest'){ send({t:'cheat'}); say('Copy and paste is not allowed. You are disqualified.'); return; }
-  S.over = true; S.sur = me; S.cheat = me; S.win = 1 - me; render();
-  if(role === 'host') send({t:'state', S:pub(), evt:null});
-  finish();
+  if(!S || S.over || me < 0 || $('#game').classList.contains('hidden')) return;
+  if(role === 'guest'){ send({t:'cheat', id:myId}); say('Copy and paste is not allowed. You are disqualified.'); return; }
+  cheatSeat(me);
 }
-// copying, cutting, pasting or dropping text during a duel is blocked and loses the match
+
 ['paste','drop','cut','copy'].forEach(ev => document.addEventListener(ev, e => {
-  if(!S || S.over || $('#game').classList.contains('hidden')) return;
+  if(!S || S.over || me < 0 || $('#game').classList.contains('hidden')) return;
   if(ev === 'copy' || ev === 'cut'){
     if(e.target && e.target.closest && e.target.closest('dialog')) return;
     const t = e.target, inp = t && t.selectionStart !== undefined && t.selectionStart !== t.selectionEnd;
@@ -713,6 +889,8 @@ $('#sur').onclick = () => {
   if(b.dataset.arm){ clearTimeout(surT); delete b.dataset.arm; b.textContent = label; surrender(); }
   else { b.dataset.arm = 1; b.textContent = 'Sure? Click again'; surT = setTimeout(() => { delete b.dataset.arm; b.textContent = label; }, 3000); }
 };
+
+setForm(); lookChanged();
 </script>
 </body>
 </html>
